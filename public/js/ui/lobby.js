@@ -15,9 +15,9 @@ export function renderCustom(app) {
         <select id="mode"><option value="ffa">Free For All</option><option value="teams">Team Up</option></select>
         <select id="theme">${THEME_KEYS.map((k) => `<option value="${k}">${THEMES[k].name}</option>`).join("")}</select>
       </div>
-      <div id="tsWrap" style="display:none;margin-top:8px"><select id="teamSize"><option value="2">2 per team</option><option value="3">3 per team</option></select></div>
+      <div id="tsWrap" class="center" style="display:none"><select id="teamSize" style="max-width:150px"><option value="2">2 per team</option><option value="3">3 per team</option></select></div>
       <div class="err" id="cerr"></div>
-      <button id="create">Create</button>
+      <div class="center"><button id="create">Create</button></div>
     </div>
     <div class="card">
       <h3>Join</h3>
@@ -58,7 +58,7 @@ export function startQueue(app) {
     <div class="spinner"></div>
     <h2>Finding match...</h2>
     <p class="sub" id="qstat">Waiting: <b id="qcount">1</b></p>
-    <div class="row" style="justify-content:center;margin-top:14px"><button class="secondary shrink" id="cancel">Cancel</button></div>
+    <div class="center" style="margin-top:14px"><button class="secondary shrink" id="cancel">Cancel</button></div>
   </div>`;
   app.querySelector("#cancel").onclick = () => { cleanup(); sc.cleanup = null; sc.showMenu(); };
   ws = new WebSocket(wsUrl("/api/ws/queue"));
@@ -77,7 +77,7 @@ export function startQueue(app) {
     if (done) return;
     cleanup();
     sc.cleanup = null;
-    app.innerHTML = `<div class="panel narrow"><h2>Matchmaking closed</h2><button id="ok" style="margin-top:10px">Menu</button></div>`;
+    app.innerHTML = `<div class="panel narrow"><h2>Matchmaking closed</h2><div class="center"><button id="ok">Menu</button></div></div>`;
     app.querySelector("#ok").onclick = () => sc.showMenu();
   };
 }
@@ -102,7 +102,7 @@ export function connectRoom(app, roomId, opts = {}) {
         return `<div class="item"><span>${esc(p.name)}${p.id === st.hostId ? ' <span class="muted">(host)</span>' : ""}</span>${teamTag}</div>`;
       }).join("")}</div>
       <div class="err" id="lerr">${esc(note)}</div>
-      ${isHost ? `<button id="start">Start</button>` : `<p class="note">Waiting for host...</p>`}
+      ${isHost ? `<div class="center"><button id="start">Start</button></div>` : `<p class="note">Waiting for host...</p>`}
     </div>`;
     app.querySelector("#leave").onclick = leave;
     const startBtn = app.querySelector("#start");
@@ -158,7 +158,7 @@ export function connectRoom(app, roomId, opts = {}) {
     if (finished) return;
     cleanup();
     sc.cleanup = null;
-    app.innerHTML = `<div class="panel narrow"><h2>Disconnected</h2><button id="ok" style="margin-top:10px">Menu</button></div>`;
+    app.innerHTML = `<div class="panel narrow"><h2>Disconnected</h2><div class="center"><button id="ok">Menu</button></div></div>`;
     app.querySelector("#ok").onclick = () => sc.showMenu();
   };
 }

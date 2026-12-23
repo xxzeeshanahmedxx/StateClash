@@ -13,7 +13,7 @@ export function renderMenu(app) {
         <select id="diff" title="Bot difficulty"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
         <select id="theme" title="Map theme">${THEME_KEYS.map((k) => `<option value="${k}">${THEMES[k].name}</option>`).join("")}</select>
       </div>
-      <div style="margin-top:8px"><button id="solo">Play</button></div>
+      <div class="center"><button id="solo">Play</button></div>
     </div>
     <div class="card">
       <h3>Online</h3>
