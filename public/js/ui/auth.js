@@ -4,11 +4,11 @@ import { icon, brandMark } from "../icons.js";
 
 const HERO_LIT = {
   CA: "#f2c14e",
-  TX: "#f87171",
-  NY: "#60a5fa",
-  FL: "#34d399",
-  IL: "#a78bfa",
-  WA: "#4cc9f0",
+  TX: "#e63946",
+  NY: "#ffd978",
+  FL: "#ff6b6b",
+  IL: "#c81e2b",
+  WA: "#ffb347",
 };
 
 function heroMap() {

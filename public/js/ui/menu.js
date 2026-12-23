@@ -18,11 +18,6 @@ export function renderMenu(app) {
       </div>
     </header>
 
-    <div class="menu-intro">
-      <h1>Ready to play, ${esc(sc.user.username)}?</h1>
-      <p>Pick a mode and take the map.</p>
-    </div>
-
     <div class="mode-grid">
       <button class="mode-tile solo featured" id="soloTile" type="button">
         <span class="mode-top"><span class="mode-icon">${icon("target", 22)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>

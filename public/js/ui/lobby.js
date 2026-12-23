@@ -51,7 +51,7 @@ export function renderCustom(app) {
 
       <section class="surface-card join-card">
         <div class="card-head">
-          <span class="card-icon cyan">${icon("zap", 22)}</span>
+          <span class="card-icon red">${icon("zap", 22)}</span>
           <div><h2>Join a room</h2><p>Enter the 6-character code from the host.</p></div>
         </div>
         <div class="field">

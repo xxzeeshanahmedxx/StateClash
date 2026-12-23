@@ -1,5 +1,5 @@
 export const THEMES = {
-  classic: { name: "Classic", bg: "linear-gradient(160deg,#14375a,#050c17)", tile: "#2b4a68" },
+  classic: { name: "Classic", bg: "linear-gradient(160deg,#4a1418,#150607)", tile: "#6b2429" },
   desert: { name: "Desert", bg: "linear-gradient(160deg,#4a3418,#150d05)", tile: "#8a6a3e" },
   arctic: { name: "Arctic", bg: "linear-gradient(160deg,#2b4d63,#0a1620)", tile: "#7fa6bd" },
 };
