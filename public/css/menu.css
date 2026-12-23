@@ -76,8 +76,17 @@
 /* =========================================================
    Main menu
    ========================================================= */
-.menu { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; animation: rise .4s ease both; }
-.menu-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.menu {
+  max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px;
+  padding: 28px; border-radius: 28px; animation: rise .4s ease both;
+  background: linear-gradient(170deg, rgba(31, 42, 66, .78), rgba(11, 16, 28, .96));
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.menu-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  padding-bottom: 20px; border-bottom: 1px solid var(--stroke);
+}
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .userchip {
   display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px;
@@ -318,7 +327,8 @@
   .custom-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
-  .menu-top { gap: 8px; }
+  .menu { padding: 18px 16px; border-radius: 22px; gap: 20px; }
+  .menu-top { gap: 8px; padding-bottom: 16px; }
   .top-actions { gap: 6px; }
   .icon-btn.has-label .btn-label { display: none; }
   .icon-btn.has-label { width: 40px; padding: 0; }
@@ -335,7 +345,8 @@
   .sub-top::after { content: ""; display: block; width: 40px; }
 }
 
-body.mobile #app { padding: 16px 12px; }
+body.mobile #app { padding: 16px 10px; }
+body.mobile .menu { padding: 16px 12px; border-radius: 20px; gap: 18px; }
 body.mobile .auth-hero .hero-map { display: none; }
 body.mobile .auth-brand { margin-bottom: 10px; }
 body.mobile .mode-grid { grid-template-columns: 1fr; }
