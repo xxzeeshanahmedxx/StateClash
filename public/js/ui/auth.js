@@ -44,7 +44,7 @@ export function renderAuth(app) {
         </div>
         <form id="authForm" autocomplete="on">
           <div class="auth-fields">
-            <input id="u" name="username" autocomplete="username" placeholder="Username" aria-label="Username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3-20 letters, numbers, or underscores">
+            <input id="u" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username" aria-label="Username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3-20 letters, numbers, or underscores">
             <input id="p" name="password" type="password" autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="Password (8+ characters)" aria-label="Password" required minlength="8">
           </div>
           <div class="err" id="err"></div>
