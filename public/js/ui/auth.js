@@ -1,37 +1,87 @@
 import { req } from "../api.js";
+import { STATES } from "/shared/us-states.js";
+import { icon, brandMark } from "../icons.js";
+
+const HERO_LIT = {
+  CA: "#f2c14e",
+  TX: "#f87171",
+  NY: "#60a5fa",
+  FL: "#34d399",
+  IL: "#a78bfa",
+  WA: "#4cc9f0",
+};
+
+function heroMap() {
+  const dots = STATES.map((s) => {
+    const color = HERO_LIT[s.abbr];
+    const left = (6 + s.x * 1.2).toFixed(1);
+    const top = (8 + s.y * 0.95).toFixed(1);
+    const style = `left:${left}%;top:${top}%;${color ? `--c:${color}` : ""}`;
+    return `<span class="hm-dot${color ? " lit" : ""}" style="${style}"></span>`;
+  }).join("");
+  return `<div class="hero-map" aria-hidden="true">${dots}</div>`;
+}
 
 export function renderAuth(app) {
   let mode = "login";
+
   const draw = () => {
-    app.innerHTML = `<div class="panel narrow">
-      <h1 class="auth-title">State<span class="dot">Clash</span></h1>
-      <form id="authForm" autocomplete="on">
-        <label for="u">${mode === "login" ? "Sign in" : "Create account"}</label>
-        <div class="stack">
-          <input id="u" name="username" autocomplete="username" placeholder="Username" required>
-          <input id="p" name="password" type="password" autocomplete="${mode === "login" ? "current-password" : "new-password"}" placeholder="Password (8+)" required>
+    const isLogin = mode === "login";
+    app.innerHTML = `<div class="auth-screen">
+      <section class="auth-hero">
+        <div class="auth-brand">${brandMark(34)}<span class="brand-name">State<span class="dot">Clash</span></span></div>
+        <p class="hero-eyebrow">Turn-based map strategy</p>
+        <h1>Conquer the<br><span class="dot">50 states.</span></h1>
+        <p class="lead">Claim territory, grow your army, and outmaneuver opponents one state at a time.</p>
+        ${heroMap()}
+      </section>
+      <section class="auth-card">
+        <h2>${isLogin ? "Welcome back" : "Create your commander"}</h2>
+        <p class="auth-sub">${isLogin ? "Sign in to jump into your next match." : "Choose a username and a password of at least 8 characters."}</p>
+        <div class="segmented" role="tablist" aria-label="Account mode">
+          <button type="button" role="tab" aria-selected="${isLogin}" class="${isLogin ? "active" : ""}" id="tabLogin">Sign in</button>
+          <button type="button" role="tab" aria-selected="${!isLogin}" class="${!isLogin ? "active" : ""}" id="tabRegister">Create account</button>
         </div>
-        <div class="err" id="err"></div>
-        <div class="actions">
-          <button type="submit">${mode === "login" ? "Sign in" : "Create account"}</button>
-          <button type="button" class="ghost" id="toggle">${mode === "login" ? "Create account" : "Sign in"}</button>
-        </div>
-      </form>
+        <form id="authForm" autocomplete="on">
+          <div class="auth-fields">
+            <input id="u" name="username" autocomplete="username" placeholder="Username" aria-label="Username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" title="3-20 letters, numbers, or underscores">
+            <input id="p" name="password" type="password" autocomplete="${isLogin ? "current-password" : "new-password"}" placeholder="Password (8+ characters)" aria-label="Password" required minlength="8">
+          </div>
+          <div class="err" id="err"></div>
+          <button type="submit" class="auth-submit">${isLogin ? "Sign in" : "Create account"}${icon("chevron-right", 18)}</button>
+        </form>
+      </section>
     </div>`;
-    app.querySelector("#toggle").onclick = () => { mode = mode === "login" ? "register" : "login"; draw(); };
+
+    app.querySelector("#tabLogin").onclick = () => {
+      if (mode !== "login") { mode = "login"; draw(); }
+    };
+    app.querySelector("#tabRegister").onclick = () => {
+      if (mode !== "register") { mode = "register"; draw(); }
+    };
+
     app.querySelector("#authForm").onsubmit = async (e) => {
       e.preventDefault();
       const err = app.querySelector("#err");
       const btn = e.target.querySelector("button[type=submit]");
-      err.textContent = ""; btn.disabled = true;
+      err.textContent = "";
+      btn.disabled = true;
       try {
-        const d = await req("/" + mode, { method: "POST", body: { username: e.target.username.value.trim(), password: e.target.password.value } });
+        const d = await req("/" + mode, {
+          method: "POST",
+          body: {
+            username: app.querySelector("#u").value.trim(),
+            password: app.querySelector("#p").value,
+          },
+        });
         window.sc.user = d.user;
         window.sc.showMenu();
       } catch (ex) {
-        err.textContent = ex.message; btn.disabled = false;
+        err.textContent = ex.message;
+        btn.disabled = false;
       }
     };
   };
+
   draw();
 }
