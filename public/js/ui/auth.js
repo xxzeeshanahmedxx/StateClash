@@ -4,14 +4,16 @@ export function renderAuth(app) {
   let mode = "login";
   const draw = () => {
     app.innerHTML = `<div class="panel narrow">
-      <h1 style="text-align:center">State<span class="dot">Clash</span></h1>
+      <h1 class="auth-title">State<span class="dot">Clash</span></h1>
       <form id="authForm" autocomplete="on">
         <label for="u">${mode === "login" ? "Sign in" : "Create account"}</label>
-        <input id="u" name="username" autocomplete="username" placeholder="Username" required>
-        <input id="p" name="password" type="password" autocomplete="${mode === "login" ? "current-password" : "new-password"}" placeholder="Password (8+)" required style="margin-top:8px">
+        <div class="stack">
+          <input id="u" name="username" autocomplete="username" placeholder="Username" required>
+          <input id="p" name="password" type="password" autocomplete="${mode === "login" ? "current-password" : "new-password"}" placeholder="Password (8+)" required>
+        </div>
         <div class="err" id="err"></div>
-        <div class="row">
-          <button type="submit" class="shrink">${mode === "login" ? "Sign in" : "Create account"}</button>
+        <div class="actions">
+          <button type="submit">${mode === "login" ? "Sign in" : "Create account"}</button>
           <button type="button" class="ghost" id="toggle">${mode === "login" ? "Create account" : "Sign in"}</button>
         </div>
       </form>

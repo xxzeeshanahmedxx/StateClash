@@ -42,7 +42,7 @@ export function renderGameScreen(root, st, view) {
     const won = didWin(st, myId);
     overlay = `<div class="overlay"><div class="panel">
       <h2>${won ? "Victory!" : "Defeat"}</h2>
-      <div class="row" style="justify-content:center;margin-top:12px">
+      <div class="actions">
         ${view.allowAgain ? `<button id="btnAgain" class="shrink">Play Again</button>` : ""}
         <button id="btnMenu" class="secondary shrink">Menu</button>
       </div>

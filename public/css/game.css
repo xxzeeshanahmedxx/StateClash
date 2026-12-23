@@ -3,6 +3,7 @@
 .topbar > :first-child { justify-self: start; }
 .topbar > .gtitle { justify-self: center; }
 .topbar > .who { justify-self: end; }
+.topbar .btn, .topbar button { padding: 5px 8px; font-size: 12px; }
 .gtitle { font-weight: 700; color: var(--gold-hi); font-size: 13px; text-align: center; }
 .who { font-size: 11px; color: var(--muted); text-align: right; }
 .legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: 11px; color: var(--muted); }
@@ -28,7 +29,7 @@
 .tile.target { box-shadow: 0 0 0 2px rgba(242, 201, 107, .75), 0 3px 0 rgba(0, 0, 0, .35); z-index: 2; }
 .infobar {
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
-  padding: 6px 10px; font-size: 12px; color: var(--muted); min-height: 30px; text-align: center;
+  padding: 6px 10px; font-size: 12px; color: var(--muted); min-height: 30px; text-align: left;
 }
 .infobar b { color: var(--text); }
 .overlay {
@@ -37,7 +38,7 @@
 }
 .overlay .panel { max-width: 260px; width: 100%; text-align: center; }
 .overlay h2 { color: var(--gold-hi); font-size: 22px; }
-.overlay .row { justify-content: center; }
+.overlay .actions { justify-content: center; margin-top: 12px; }
 
 body.mobile .tile { width: 32px; height: 29px; border-radius: 8px; }
 body.mobile .tile .abbr { font-size: 9px; }
