@@ -331,12 +331,6 @@
     max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .mode-tag { display: none; }
-  .solo-setup { align-items: stretch; padding: 12px 14px; gap: 12px; border-radius: 16px; }
-  .setup-actions { flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
-  .setup-group .setup-label { margin-bottom: 5px; font-size: 10px; }
-  .setup-group .segmented { display: flex; width: 100%; padding: 3px; border-radius: 11px; }
-  .setup-group .segmented button { flex: 1; min-height: 32px; padding: 6px 8px; font-size: 12px; border-radius: 8px; }
-  .solo-cta { width: 100%; min-height: 40px; padding: 8px 16px; font-size: 14px; }
   .custom-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
@@ -344,6 +338,12 @@
   .menu-top { gap: 8px; padding-bottom: 12px; }
   .menu-intro h1 { font-size: 24px; margin-bottom: 3px; }
   .menu-intro p { font-size: 13px; }
+  .solo-setup { align-items: stretch; padding: 12px 14px; gap: 12px; border-radius: 16px; }
+  .setup-actions { flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
+  .setup-group .setup-label { margin-bottom: 5px; font-size: 10px; }
+  .setup-group .segmented { display: flex; width: 100%; padding: 3px; border-radius: 11px; }
+  .setup-group .segmented button { flex: 1; min-height: 32px; padding: 6px 8px; font-size: 12px; border-radius: 8px; }
+  .solo-cta { width: 100%; min-height: 40px; padding: 8px 16px; font-size: 14px; }
   .top-actions { gap: 6px; }
   .icon-btn.has-label .btn-label { display: none; }
   .icon-btn.has-label { width: 40px; padding: 0; }
@@ -366,3 +366,51 @@ body.mobile .auth-hero .hero-map { display: none; }
 body.mobile .auth-brand { margin-bottom: 10px; }
 body.mobile .mode-grid { grid-template-columns: 1fr; }
 body.mobile .custom-grid { grid-template-columns: 1fr; }
+
+/* Height-adaptive mode menu: stays on one screen in short browser windows. */
+@media (max-height: 680px) {
+  #app { padding: 12px 16px; }
+  .menu { gap: 12px; padding: 16px 18px; border-radius: 22px; }
+  .menu-top { padding-bottom: 10px; }
+  .menu-intro h1 { font-size: 26px; margin-bottom: 2px; }
+  .menu-intro p { font-size: 12px; }
+  .mode-tile { min-height: 0; padding: 13px 16px; border-radius: 16px; }
+  .mode-top { margin-bottom: 8px; }
+  .mode-icon { width: 36px; height: 36px; border-radius: 11px; }
+  .mode-tile h3 { font-size: 16px; margin-bottom: 3px; }
+  .mode-tile p { font-size: 12px; line-height: 1.4; }
+  .mode-tag { padding-top: 8px; font-size: 11px; }
+  .solo-setup { padding: 10px 12px; gap: 10px; border-radius: 14px; }
+  .setup-group .setup-label { margin-bottom: 4px; font-size: 10px; }
+  .setup-group .segmented { padding: 3px; border-radius: 11px; }
+  .setup-group .segmented button { min-height: 30px; padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+  .solo-cta { min-height: 36px; padding: 7px 16px; font-size: 13px; border-radius: 10px; }
+  .menu-foot { display: none; }
+}
+@media (max-height: 520px) {
+  #app { padding: 8px 14px; }
+  .menu { gap: 10px; padding: 12px 14px; }
+  .menu-top { padding-bottom: 8px; }
+  .menu-intro h1 { font-size: 22px; }
+  .menu-intro p { display: none; }
+  .mode-tile { padding: 10px 14px; }
+  .mode-top { margin-bottom: 5px; }
+  .mode-tile p, .mode-tag { display: none; }
+  .solo-setup { padding: 8px 12px; gap: 8px; }
+  .solo-cta { min-height: 34px; padding: 6px 14px; }
+}
+@media (max-height: 680px) and (max-width: 760px) {
+  .mode-icon { width: 36px; height: 36px; }
+  .mode-tile p { white-space: nowrap; }
+  .mode-tag { display: none; }
+  .mode-top { display: contents; }
+  .mode-tile { display: grid; padding: 9px 12px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon title arrow" "icon desc arrow"; column-gap: 11px; row-gap: 0; align-items: center; justify-content: initial; }
+  .mode-icon { grid-area: icon; }
+  .mode-arrow { grid-area: arrow; }
+  .mode-tile h3 { grid-area: title; margin: 0; align-self: end; }
+  .mode-tile p { grid-area: desc; margin: 0; align-self: start; }
+}
+@media (max-height: 520px) and (max-width: 760px) {
+  .mode-tile p { display: none; }
+  .mode-tile h3 { align-self: center; }
+}
