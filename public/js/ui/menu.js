@@ -20,17 +20,17 @@ export function renderMenu(app) {
 
     <div class="mode-grid">
       <button class="mode-tile solo featured" id="soloTile" type="button">
-        <span class="mode-top"><span class="mode-icon">${icon("target", 22)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
+        <span class="mode-top"><span class="mode-icon">${icon("target", 24)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
         <h3>Solo</h3>
         <span class="mode-tag">Play vs bots</span>
       </button>
       <button class="mode-tile online" id="quick" type="button">
-        <span class="mode-top"><span class="mode-icon">${icon("zap", 22)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
+        <span class="mode-top"><span class="mode-icon">${icon("zap", 24)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
         <h3>Quick Match</h3>
         <span class="mode-tag">Find a match</span>
       </button>
       <button class="mode-tile custom" id="custom" type="button">
-        <span class="mode-top"><span class="mode-icon">${icon("users", 22)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
+        <span class="mode-top"><span class="mode-icon">${icon("users", 24)}</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
         <h3>Custom Room</h3>
         <span class="mode-tag">Play with friends</span>
       </button>
