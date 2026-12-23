@@ -77,7 +77,7 @@
    Main menu
    ========================================================= */
 .menu {
-  max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;
+  max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
   padding: 24px; border-radius: 26px; animation: rise .4s ease both;
   background: linear-gradient(170deg, rgba(64, 24, 26, .78), rgba(20, 8, 9, .96));
   border: 1px solid var(--stroke);
@@ -102,10 +102,10 @@
 
 .menu-intro { display: none; }
 
-.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .mode-tile {
   position: relative; display: flex; flex-direction: column; align-items: flex-start;
-  text-align: left; padding: 18px 20px; min-height: 132px; white-space: normal;
+  text-align: left; padding: 14px 16px; min-height: 0; white-space: normal;
   font-family: var(--font-body); font-size: 14px; font-weight: 500; line-height: 1.5;
   border-radius: 22px; color: var(--text);
   background: linear-gradient(160deg, rgba(64, 24, 26, .82), rgba(24, 9, 11, .96));
@@ -123,17 +123,17 @@
   background: linear-gradient(160deg, rgba(242, 193, 78, .12), rgba(24, 9, 11, .96) 58%);
 }
 .mode-tile.featured:hover { border-color: rgba(242, 193, 78, .65); }
-.mode-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 14px; }
-.mode-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0; }
+.mode-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 9px; }
+.mode-icon { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; }
 .mode-tile.solo .mode-icon { color: var(--accent); background: var(--accent-soft); border: 1px solid rgba(242, 193, 78, .22); }
 .mode-tile.online .mode-icon { color: var(--crimson-strong); background: rgba(230, 57, 70, .14); border: 1px solid rgba(230, 57, 70, .32); }
 .mode-tile.custom .mode-icon { color: var(--copper); background: rgba(255, 157, 110, .12); border: 1px solid rgba(255, 157, 110, .28); }
 .mode-arrow { color: var(--muted); transition: transform .18s ease, color .18s ease; }
 .mode-tile:hover .mode-arrow { transform: translateX(4px); color: var(--text); }
-.mode-tile h3 { font-size: 18px; letter-spacing: -.01em; text-align: left; margin-bottom: 2px; color: var(--text); }
+.mode-tile h3 { font-size: 17px; letter-spacing: -.01em; text-align: left; margin-bottom: 1px; color: var(--text); }
 .mode-tag {
-  margin-top: auto; padding-top: 8px; display: inline-flex; align-items: center; gap: 6px;
-  font-size: 12.5px; font-weight: 600; color: var(--text-soft);
+  padding-top: 3px; display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; color: var(--text-soft);
 }
 
 .solo-setup {
@@ -368,8 +368,8 @@ body.mobile .custom-grid { grid-template-columns: 1fr; }
   #app { padding: 12px 16px; }
   .menu { gap: 12px; padding: 16px 18px; border-radius: 22px; }
   .menu-top { padding-bottom: 10px; }
-  .mode-tile { min-height: 0; padding: 13px 16px; border-radius: 16px; }
-  .mode-top { margin-bottom: 8px; }
+  .mode-tile { min-height: 0; padding: 11px 14px; border-radius: 16px; }
+  .mode-top { margin-bottom: 6px; }
   .mode-icon { width: 36px; height: 36px; border-radius: 11px; }
   .mode-tile h3 { font-size: 16px; margin-bottom: 3px; }
   .mode-tag { padding-top: 8px; font-size: 11px; }
