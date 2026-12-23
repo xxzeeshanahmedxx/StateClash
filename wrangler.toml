@@ -2,6 +2,10 @@ name = "stateclash"
 main = "src/index.js"
 compatibility_date = "2026-12-23"
 
+routes = [
+  { pattern = "stateclash.catdevelopers.com", custom_domain = true },
+]
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
