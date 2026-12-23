@@ -1,0 +1,165 @@
+import { createGame, income, attack, didWin } from "../../public/shared/rules.js";
+import { botAct } from "../../public/shared/bots.js";
+import { json } from "../auth.js";
+
+const MAX_PLAYERS = 6;
+
+// Durable Object: one game room (Custom Match lobby / Quick Match / live game).
+export class GameRoom {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    this.gs = null;
+    this.sockets = new Set();
+    this.timer = null;
+    this.tickN = 0;
+    this.state.blockConcurrencyWhile(async () => {
+      this.gs = (await this.state.storage.get("gs")) || null;
+      if (this.gs && this.gs.status === "playing") this.ensureTimer();
+    });
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === "/init" && request.method === "POST") return this.init(await request.json());
+    if (request.headers.get("Upgrade") === "websocket") return this.connect(request);
+    return json({ error: "Not found" }, 404);
+  }
+
+  async init(b) {
+    if (this.gs) return json({ ok: true });
+    const players = (b.players || []).map((p) => ({ ...p }));
+    if (!b.autostart && players.length === 0) {
+      players.push({ id: b.hostId, name: b.hostName || "Host", team: b.mode === "teams" ? 0 : null });
+    }
+    this.gs = {
+      status: b.autostart ? "playing" : "lobby",
+      mode: b.mode, teamSize: b.mode === "teams" ? (b.teamSize || 2) : 0,
+      theme: b.theme || "classic", label: b.label || (b.autostart ? "Quick Match" : "Custom Match"),
+      code: b.code || "", hostId: b.hostId, players,
+      owners: {}, troops: {}, stats: {},
+      lastTick: Date.now(), startedAt: 0, endedAt: 0, winner: null,
+    };
+    if (b.autostart) {
+      this.gs = this.freshGame(players);
+    }
+    await this.persist();
+    return json({ ok: true });
+  }
+
+  freshGame(players) {
+    const g = createGame({ players, theme: this.gs.theme, mode: this.gs.mode, label: this.gs.label });
+    g.code = this.gs.code;
+    return g;
+  }
+
+  async connect(request) {
+    const gs = this.gs;
+    if (!gs) return new Response("Room not found", { status: 404 });
+    const userId = "u" + request.headers.get("X-User-Id");
+    const username = decodeURIComponent(request.headers.get("X-Username") || "Player");
+    let player = gs.players.find((p) => p.id === userId);
+    if (!player) {
+      const max = gs.mode === "teams" ? gs.teamSize * 2 : MAX_PLAYERS;
+      if (gs.status !== "lobby") return new Response("Game already started", { status: 403 });
+      if (gs.players.length >= max) return new Response("Room is full", { status: 403 });
+      player = { id: userId, name: username, team: gs.mode === "teams" ? gs.players.length % 2 : null };
+      gs.players.push(player);
+      await this.persist();
+    }
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    server.accept();
+    this.sockets.add(server);
+    server.addEventListener("close", () => this.sockets.delete(server));
+    server.addEventListener("error", () => this.sockets.delete(server));
+    server.addEventListener("message", (ev) => this.onMessage(userId, server, ev.data));
+    this.send(server, { type: "state", state: gs, you: userId });
+    this.broadcast();
+    if (gs.status === "playing") this.ensureTimer();
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async onMessage(userId, ws, raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
+    const gs = this.gs;
+    if (!gs) return;
+    if (msg.type === "start") {
+      if (userId !== gs.hostId) return this.send(ws, { type: "error", message: "Only the host can start" });
+      if (gs.status !== "lobby") return;
+      if (gs.players.length < 2) return this.send(ws, { type: "error", message: "Need at least 2 players" });
+      gs.label = gs.mode === "teams" ? "Custom Team Up" : "Custom FFA";
+      this.gs = this.freshGame(gs.players);
+      await this.persist();
+      if (gs.code) await this.env.DB.prepare("DELETE FROM rooms WHERE code = ?").bind(gs.code).run().catch(() => {});
+      this.broadcast();
+      this.ensureTimer();
+      return;
+    }
+    if (msg.type === "attack") {
+      if (gs.status !== "playing") return;
+      income(gs, Date.now());
+      const res = attack(gs, userId, msg.from | 0, msg.to | 0);
+      if (!res.ok) return this.send(ws, { type: "error", message: res.error });
+      await this.afterChange();
+    }
+  }
+
+  send(ws, msg) {
+    try { ws.send(JSON.stringify(msg)); } catch {}
+  }
+
+  broadcast() {
+    if (!this.gs) return;
+    const data = JSON.stringify({ type: "state", state: this.gs });
+    for (const ws of this.sockets) { try { ws.send(data); } catch {} }
+  }
+
+  async persist() {
+    await this.state.storage.put("gs", this.gs);
+  }
+
+  ensureTimer() {
+    if (this.timer) return;
+    this.timer = setInterval(() => this.tick().catch(() => {}), 1000);
+  }
+
+  async tick() {
+    const gs = this.gs;
+    if (!gs || gs.status !== "playing") return;
+    let changed = income(gs, Date.now()) > 0;
+    this.tickN++;
+    if (this.tickN % 3 === 0) {
+      for (const p of gs.players) {
+        if (!p.bot || gs.status !== "playing") continue;
+        if (botAct(gs, p.id, p.difficulty || "normal")) changed = true;
+      }
+    }
+    if (changed || gs.status !== "playing") await this.afterChange();
+  }
+
+  async afterChange() {
+    await this.persist();
+    this.broadcast();
+    if (this.gs.status === "ended") await this.finish();
+  }
+
+  async finish() {
+    const gs = this.gs;
+    if (this.timer) { clearInterval(this.timer); this.timer = null; }
+    if (gs.saved) return;
+    gs.saved = true;
+    await this.persist();
+    const duration = Math.max(0, (gs.endedAt || Date.now()) - gs.startedAt);
+    for (const p of gs.players) {
+      if (p.bot || !p.id.startsWith("u")) continue;
+      const uid = Number(p.id.slice(1));
+      const s = gs.stats[p.id] || { captured: 0, lost: 0 };
+      await this.env.DB.prepare(
+        "INSERT INTO matches (user_id, mode, theme, result, captured, lost, duration_ms, played_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(uid, gs.label || "Online", gs.theme, didWin(gs, p.id) ? "win" : "loss", s.captured, s.lost, duration, Date.now()).run().catch(() => {});
+    }
+    if (gs.code) await this.env.DB.prepare("DELETE FROM rooms WHERE code = ?").bind(gs.code).run().catch(() => {});
+  }
+}

@@ -1,3 +1,24 @@
 name = "stateclash"
 main = "src/index.js"
 compatibility_date = "2026-12-23"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "stateclash"
+database_id = "10a7c0c5-eb9f-4929-b580-b24366b9af16"
+
+[[durable_objects.bindings]]
+name = "MATCH_QUEUE"
+class_name = "MatchQueue"
+
+[[durable_objects.bindings]]
+name = "GAME_ROOM"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MatchQueue", "GameRoom"]
