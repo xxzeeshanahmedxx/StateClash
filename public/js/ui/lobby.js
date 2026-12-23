@@ -10,17 +10,17 @@ export function renderCustom(app) {
   app.innerHTML = `<div class="menu">
     <div class="menu-head"><h1>Custom <span class="dot">Match</span></h1><button class="ghost" id="back">← Back</button></div>
     <div class="card">
-      <h3>Create a room</h3>
-      <div class="grid2">
-        <div><label>Mode</label><select id="mode"><option value="ffa">Free For All</option><option value="teams">Team Up</option></select></div>
-        <div><label>Map Theme</label><select id="theme">${THEME_KEYS.map((k) => `<option value="${k}">${THEMES[k].name}</option>`).join("")}</select></div>
+      <h3>Create</h3>
+      <div class="row">
+        <select id="mode"><option value="ffa">Free For All</option><option value="teams">Team Up</option></select>
+        <select id="theme">${THEME_KEYS.map((k) => `<option value="${k}">${THEMES[k].name}</option>`).join("")}</select>
       </div>
-      <div id="tsWrap" style="display:none"><label>Players per team</label><select id="teamSize"><option value="2">2 per team (up to 4 players)</option><option value="3">3 per team (up to 6 players)</option></select></div>
+      <div id="tsWrap" style="display:none;margin-top:8px"><select id="teamSize"><option value="2">2 per team</option><option value="3">3 per team</option></select></div>
       <div class="err" id="cerr"></div>
-      <button id="create" style="width:100%">Create Match</button>
+      <button id="create">Create</button>
     </div>
     <div class="card">
-      <h3>Join with code</h3>
+      <h3>Join</h3>
       <div class="row"><input id="code" placeholder="CODE" maxlength="6" style="text-transform:uppercase"><button class="shrink" id="join">Join</button></div>
       <div class="err" id="jerr"></div>
     </div>
@@ -41,7 +41,7 @@ export function renderCustom(app) {
   app.querySelector("#join").onclick = async () => {
     const err = app.querySelector("#jerr"); err.textContent = "";
     const code = app.querySelector("#code").value.trim();
-    if (!code) { err.textContent = "Enter a room code"; return; }
+    if (!code) { err.textContent = "Enter a code"; return; }
     try {
       const d = await req("/custom/join", { method: "POST", body: { code } });
       connectRoom(app, d.roomId, {});
@@ -56,14 +56,12 @@ export function startQueue(app) {
   sc.cleanup = cleanup;
   app.innerHTML = `<div class="panel narrow searching">
     <div class="spinner"></div>
-    <h2>Finding a match...</h2>
-    <p class="sub" id="qstat">Connecting...</p>
-    <p class="note">Waiting players: <b id="qcount">1</b> · Empty slots are filled with bots after ~15s</p>
-    <div class="stack" style="margin-top:18px"><button class="secondary" id="cancel">Cancel</button></div>
+    <h2>Finding match...</h2>
+    <p class="sub" id="qstat">Waiting: <b id="qcount">1</b></p>
+    <div class="row" style="justify-content:center;margin-top:14px"><button class="secondary shrink" id="cancel">Cancel</button></div>
   </div>`;
   app.querySelector("#cancel").onclick = () => { cleanup(); sc.cleanup = null; sc.showMenu(); };
   ws = new WebSocket(wsUrl("/api/ws/queue"));
-  ws.onopen = () => { const el = app.querySelector("#qstat"); if (el) el.textContent = "Connected — waiting for players..."; };
   ws.onmessage = (ev) => {
     let m; try { m = JSON.parse(ev.data); } catch { return; }
     if (m.type === "waiting") {
@@ -79,7 +77,7 @@ export function startQueue(app) {
     if (done) return;
     cleanup();
     sc.cleanup = null;
-    app.innerHTML = `<div class="panel narrow"><h2>Matchmaking closed</h2><p class="sub">Could not reach the queue server. Try again.</p><button id="ok" style="width:100%;margin-top:14px">Back to Menu</button></div>`;
+    app.innerHTML = `<div class="panel narrow"><h2>Matchmaking closed</h2><button id="ok" style="margin-top:10px">Menu</button></div>`;
     app.querySelector("#ok").onclick = () => sc.showMenu();
   };
 }
@@ -98,14 +96,13 @@ export function connectRoom(app, roomId, opts = {}) {
     const isTeams = st.mode === "teams";
     app.innerHTML = `<div class="panel narrow">
       <div class="topbar"><button class="ghost" id="leave">← Leave</button><div class="gtitle">${esc(st.label || (isTeams ? "Custom Team Up" : "Custom FFA"))}</div><div class="who">${esc((THEMES[st.theme] || { name: "" }).name)}</div></div>
-      ${st.code ? `<div class="sub" style="text-align:center;margin-top:8px">Share this room code</div><div class="code">${esc(st.code)}</div>` : `<p class="sub" style="text-align:center;margin-top:8px">Room ${esc(roomId.slice(0, 6))}</p>`}
+      ${st.code ? `<div class="code">${esc(st.code)}</div>` : ""}
       <div class="list">${st.players.map((p) => {
         const teamTag = isTeams && p.team !== null && p.team !== undefined ? `<span class="team${p.team}">Team ${p.team + 1}</span>` : "";
         return `<div class="item"><span>${esc(p.name)}${p.id === st.hostId ? ' <span class="muted">(host)</span>' : ""}</span>${teamTag}</div>`;
       }).join("")}</div>
-      <p class="note" style="text-align:center">${st.players.length} in lobby${isTeams ? ` · ${st.teamSize} per team` : " · Free For All"}</p>
       <div class="err" id="lerr">${esc(note)}</div>
-      ${isHost ? `<button id="start" style="width:100%">Start Match</button>` : `<p class="note" style="text-align:center">Waiting for the host to start...</p>`}
+      ${isHost ? `<button id="start">Start</button>` : `<p class="note">Waiting for host...</p>`}
     </div>`;
     app.querySelector("#leave").onclick = leave;
     const startBtn = app.querySelector("#start");
@@ -117,8 +114,8 @@ export function connectRoom(app, roomId, opts = {}) {
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
-        if (st.troops[i] > 1) selected = i; else note = "That state needs 2+ troops to attack.";
-      } else note = "Select one of your states first.";
+        if (st.troops[i] > 1) selected = i; else note = "Need 2+ troops";
+      } else note = "Select your state first";
     } else if (i === selected) {
       selected = null;
     } else if (st.owners[i] === myId) {
@@ -126,7 +123,7 @@ export function connectRoom(app, roomId, opts = {}) {
     } else if (NEIGHBORS[selected].includes(i)) {
       ws.send(JSON.stringify({ type: "attack", from: selected, to: i }));
       selected = null;
-    } else note = "Not adjacent — pick a neighboring state.";
+    } else note = "Not adjacent";
     drawGame();
   }
 
@@ -161,7 +158,7 @@ export function connectRoom(app, roomId, opts = {}) {
     if (finished) return;
     cleanup();
     sc.cleanup = null;
-    app.innerHTML = `<div class="panel narrow"><h2>Disconnected</h2><p class="sub">Could not stay connected to the room.</p><button id="ok" style="width:100%;margin-top:14px">Back to Menu</button></div>`;
+    app.innerHTML = `<div class="panel narrow"><h2>Disconnected</h2><button id="ok" style="margin-top:10px">Menu</button></div>`;
     app.querySelector("#ok").onclick = () => sc.showMenu();
   };
 }

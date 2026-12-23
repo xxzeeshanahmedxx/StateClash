@@ -21,8 +21,8 @@ export function renderGameScreen(root, st, view) {
   for (let i = 0; i < STATES.length; i++) if (st.owners[i] !== null) counts[st.owners[i]] = (counts[st.owners[i]] || 0) + 1;
 
   const legend = st.players.map((p) => {
-    const teamTag = st.mode === "teams" && p.team !== null && p.team !== undefined ? ` (T${p.team + 1})` : "";
-    return `<span class="leg" style="--c:${colorFor(st, p.id)}"><i></i>${esc(p.name)}${teamTag} <b>${counts[p.id] || 0}</b></span>`;
+    const abbr = p.name.length > 10 ? p.name.slice(0, 10) : p.name;
+    return `<span class="leg" style="--c:${colorFor(st, p.id)}"><i></i>${esc(abbr)} <b>${counts[p.id] || 0}</b></span>`;
   }).join("");
 
   const tiles = STATES.map((s, i) => {
@@ -32,30 +32,19 @@ export function renderGameScreen(root, st, view) {
 
   let info;
   if (selected !== null && selected !== undefined) {
-    info = `<b>${esc(STATES[selected].name)}</b> — ${st.troops[selected]} troops. Tap an adjacent enemy/neutral state to attack.`;
-  } else if (view.note) {
-    info = esc(view.note);
+    info = `<b>${esc(STATES[selected].name)}</b> · ${st.troops[selected]} — pick a neighbor`;
   } else {
-    info = "Tap one of your states (with 2+ troops), then tap an adjacent target to attack.";
+    info = view.note || "Select your state, then a target";
   }
 
   let overlay = "";
   if (st.status === "ended") {
     const won = didWin(st, myId);
-    const w = st.winner;
-    let winText = "";
-    if (w?.type === "player") {
-      const p = st.players.find((x) => x.id === w.id);
-      winText = `${p ? esc(p.name) : "Someone"} conquered the map.`;
-    } else if (w?.type === "team") {
-      winText = `Team ${w.team + 1} conquered the map.`;
-    }
     overlay = `<div class="overlay"><div class="panel">
       <h2>${won ? "Victory!" : "Defeat"}</h2>
-      <p class="sub">${winText}</p>
-      <div class="stack">
-        ${view.allowAgain ? `<button id="btnAgain">Play Again</button>` : ""}
-        <button id="btnMenu" class="secondary">Back to Menu</button>
+      <div class="row" style="justify-content:center;margin-top:12px">
+        ${view.allowAgain ? `<button id="btnAgain" class="shrink">Play Again</button>` : ""}
+        <button id="btnMenu" class="secondary shrink">Menu</button>
       </div>
     </div></div>`;
   }

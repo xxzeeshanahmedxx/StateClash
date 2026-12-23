@@ -1,49 +1,49 @@
-.game { display: flex; flex-direction: column; gap: 8px; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.gtitle { font-weight: 700; color: var(--gold-hi); font-size: 15px; text-align: center; }
-.who { font-size: 12px; color: var(--muted); }
-.legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--muted); }
-.leg { display: inline-flex; align-items: center; gap: 5px; }
-.leg i { width: 10px; height: 10px; border-radius: 3px; background: var(--c); display: inline-block; }
+.game { display: flex; flex-direction: column; gap: 6px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.gtitle { font-weight: 700; color: var(--gold-hi); font-size: 13px; text-align: center; }
+.who { font-size: 11px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--muted); }
+.leg { display: inline-flex; align-items: center; gap: 4px; }
+.leg i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); display: inline-block; }
 .leg b { color: var(--text); }
-.mapwrap { border-radius: 16px; border: 1px solid var(--line); padding: 8px; overflow: hidden; }
+.mapwrap { border-radius: 12px; border: 1px solid var(--line); padding: 6px; overflow: hidden; }
 .map { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 72vh; margin: 0 auto; }
 .tile {
   position: absolute; transform: translate(-50%, -50%);
-  width: 44px; height: 40px; padding: 0; border-radius: 12px;
+  width: 40px; height: 36px; padding: 0; border-radius: 10px;
   background: var(--c); color: #fff; border: 2px solid rgba(0, 0, 0, .35);
   box-shadow: 0 3px 0 rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .25);
   display: flex; align-items: center; justify-content: center;
 }
-.tile .abbr { font-size: 11px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.tile .abbr { font-size: 10px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
 .tile .tr {
-  position: absolute; top: -8px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px;
+  position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px;
   border-radius: 999px; background: #0a0c12; color: #fff; border: 1px solid var(--gold);
-  font-size: 11px; line-height: 18px; text-align: center;
+  font-size: 10px; line-height: 16px; text-align: center;
 }
 .tile.sel { outline: 3px solid var(--gold-hi); outline-offset: 2px; z-index: 3; }
 .tile.target { box-shadow: 0 0 0 2px rgba(242, 201, 107, .75), 0 3px 0 rgba(0, 0, 0, .35); z-index: 2; }
 .infobar {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
-  padding: 10px 12px; font-size: 13px; color: var(--muted); min-height: 40px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 10px; font-size: 12px; color: var(--muted); min-height: 30px;
 }
 .infobar b { color: var(--text); }
 .overlay {
   position: fixed; inset: 0; background: rgba(5, 8, 14, .72); z-index: 20;
-  display: flex; align-items: center; justify-content: center; padding: 16px;
+  display: flex; align-items: center; justify-content: center; padding: 14px;
 }
-.overlay .panel { max-width: 380px; width: 100%; text-align: center; }
-.overlay h2 { color: var(--gold-hi); font-size: 26px; margin-bottom: 6px; }
-.overlay .stack { margin-top: 16px; }
+.overlay .panel { max-width: 260px; width: 100%; text-align: center; }
+.overlay h2 { color: var(--gold-hi); font-size: 22px; }
+.overlay .row { justify-content: center; }
 
-body.mobile .tile { width: 34px; height: 31px; border-radius: 9px; }
+body.mobile .tile { width: 32px; height: 29px; border-radius: 8px; }
 body.mobile .tile .abbr { font-size: 9px; }
-body.mobile .tile .tr { min-width: 17px; height: 17px; line-height: 15px; font-size: 10px; top: -6px; right: -6px; }
+body.mobile .tile .tr { min-width: 16px; height: 16px; line-height: 14px; font-size: 9px; top: -6px; right: -6px; }
 body.mobile .map { aspect-ratio: 4 / 5; max-height: none; }
 body.mobile .mapwrap { padding: 4px; }
 
 @media (max-width: 700px) {
-  .tile { width: 34px; height: 31px; border-radius: 9px; }
+  .tile { width: 32px; height: 29px; border-radius: 8px; }
   .tile .abbr { font-size: 9px; }
-  .tile .tr { min-width: 17px; height: 17px; line-height: 15px; font-size: 10px; top: -6px; right: -6px; }
+  .tile .tr { min-width: 16px; height: 16px; line-height: 14px; font-size: 9px; top: -6px; right: -6px; }
 }

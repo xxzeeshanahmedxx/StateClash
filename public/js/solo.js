@@ -38,7 +38,7 @@ export function startSolo(app, { theme, difficulty }) {
   function draw() {
     renderGameScreen(app, st, {
       myId, selected, note, allowAgain: true,
-      title: `Solo · ${difficulty[0].toUpperCase() + difficulty.slice(1)}`,
+      title: `Solo · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
     });
     app.querySelector("#btnLeave").onclick = leave;
     app.querySelector("#btnMenu")?.addEventListener("click", leave);
@@ -54,8 +54,8 @@ export function startSolo(app, { theme, difficulty }) {
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
-        if (st.troops[i] > 1) selected = i; else note = "That state needs 2+ troops to attack.";
-      } else note = "Select one of your states first.";
+        if (st.troops[i] > 1) selected = i; else note = "Need 2+ troops";
+      } else note = "Select your state first";
     } else if (i === selected) {
       selected = null;
     } else if (st.owners[i] === myId) {
@@ -64,7 +64,7 @@ export function startSolo(app, { theme, difficulty }) {
       const res = attack(st, myId, selected, i);
       if (!res.ok) note = res.error;
       else { selected = null; if (st.status === "ended") save(); }
-    } else note = "Not adjacent — pick a neighboring state.";
+    } else note = "Not adjacent";
     draw();
     if (st.status === "ended") stop();
   }
