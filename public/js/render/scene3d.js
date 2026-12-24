@@ -157,8 +157,8 @@ export function createScene(host, opts = {}) {
     if (w < 2 || h < 2) return;
     renderer.setSize(w, h, false);
     const aspect = w / h;
-    const halfW = map.w / 2 + 12;
-    const halfH = map.h / 2 + 16;
+    const halfW = map.w / 2 + 4;
+    const halfH = map.h / 2 + 6;
     const wide = halfW > halfH * aspect;
     const vw = wide ? halfW : halfH * aspect;
     const vh = wide ? halfW / aspect : halfH;
@@ -328,6 +328,7 @@ export function createScene(host, opts = {}) {
     try { renderer.forceContextLoss(); } catch {}
     canvas.remove();
     host.classList.remove("map3d");
+    host.parentElement?.classList.remove("mapwrap3d");
     host.style.background = "";
   }
   function onLost(e) { e.preventDefault(); dispose(); }

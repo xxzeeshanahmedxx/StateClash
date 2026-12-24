@@ -83,69 +83,13 @@
   box-shadow: 0 0 0 1.5px rgba(var(--ink-rgb), .85), 0 0 8px color-mix(in srgb, var(--c, transparent) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, .3);
 }
 
-/* ---------- Scoreboard ---------- */
-.legend {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-}
-.leg {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 6px 6px 5px;
-  border-radius: 12px;
-  border: 1px solid var(--stroke);
-  background: linear-gradient(180deg, rgba(var(--panel-rgb), .8), rgba(var(--well-rgb), .9));
-  color: var(--text-soft);
-  transition: border-color .15s ease, background .15s ease;
-}
-.leg-top { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.leg-top i {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 6px var(--c);
-}
-.leg-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: .01em;
-}
-.leg-top .icon { flex: none; margin-left: auto; color: var(--accent-strong); filter: drop-shadow(0 0 4px rgba(var(--accent-rgb), .7)); }
-.leg-bottom {
-  display: flex;
-  align-items: baseline;
-  gap: 2px;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: .02em;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.leg-bottom b { font-family: var(--font-display); font-weight: 400; font-size: 12.5px; letter-spacing: .02em; color: var(--text); }
-.leg-bottom b:last-of-type { color: var(--accent-strong); margin-left: 2px; }
-.leg.me {
-  border-color: rgba(var(--accent-rgb), .65);
-  background: linear-gradient(180deg, rgba(var(--accent-rgb), .2), rgba(var(--well-rgb), .9));
-  box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .2), inset 0 1px 0 rgba(255, 255, 255, .1);
-}
-.leg.lead { border-color: rgba(var(--accent-rgb), .45); }
-.leg.lead.me { border-color: var(--accent); }
-
 /* ---------- Board ---------- */
 .mapwrap {
   position: relative;
   flex: 1 1 0;
   min-height: 240px;
   display: flex;
+  align-items: stretch;
   padding: 6px;
   overflow: hidden;
   border-radius: 22px;
@@ -153,6 +97,7 @@
   box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .08), var(--shadow-lg),
     inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 46px rgba(0, 0, 0, .5);
 }
+.mapwrap.mapwrap3d::before { display: none; }
 .mapwrap::before {
   content: "";
   position: absolute;
@@ -366,20 +311,11 @@
   line-height: 1.3;
   text-align: left;
 }
+.infobar[hidden] { display: none; }
 .infobar.selecting {
   border-color: rgba(var(--accent-rgb), .42);
   box-shadow: 0 8px 22px rgba(0, 0, 0, .45), 0 0 0 1px rgba(var(--accent-rgb), .16), inset 0 1px 0 rgba(255, 255, 255, .08);
 }
-.ab-status {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-soft);
-  font-weight: 600;
-}
-.ab-status b { color: var(--accent-strong); font-weight: 800; }
 .info-note { flex: 1; min-width: 0; color: var(--accent-strong); font-weight: 700; }
 .sel-dot {
   width: 12px;
@@ -407,32 +343,6 @@
   color: var(--muted);
 }
 .sel-text small .info-note { font-weight: 700; }
-.ab-income {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(var(--accent-rgb), .28);
-  background: rgba(var(--accent-rgb), .1);
-  color: var(--text-soft);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .03em;
-  white-space: nowrap;
-}
-.ab-income i {
-  width: 6px;
-  height: 6px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--accent-strong);
-  box-shadow: 0 0 6px var(--accent-strong);
-  animation: incPulse 1s ease-in-out infinite;
-}
-.ab-income b { font-family: var(--font-display); font-weight: 400; font-size: 13px; color: var(--accent-strong); }
-@keyframes incPulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 .sel-cancel {
   flex: none;
   width: 30px;
@@ -494,6 +404,5 @@
 .overlay .actions button { flex: 1; min-width: 0; }
 
 @media (max-height: 680px) {
-  .leg { padding: 5px 5px 4px; }
   .mapwrap { min-height: 200px; }
 }

@@ -1,6 +1,6 @@
 import { getMap, mapLabel } from "/shared/maps.js";
 import { PLAYER_COLORS, THEMES, themeColors } from "/shared/themes.js";
-import { didWin, INCOME_MS } from "/shared/rules.js";
+import { didWin } from "/shared/rules.js";
 import { icon } from "../icons.js";
 
 let scene3dPromise = null;
@@ -14,7 +14,6 @@ function reduceMotion() {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initialOf = (name) => (String(name || "?").trim().slice(0, 1).toUpperCase() || "?");
-const incomeLeft = (st) => Math.max(0, Math.ceil((st.lastTick + INCOME_MS - Date.now()) / 1000));
 
 export function colorFor(st, pid) {
   if (pid === null || pid === undefined) return "var(--neutral)";
@@ -25,57 +24,17 @@ export function colorFor(st, pid) {
   return PLAYER_COLORS[idx % PLAYER_COLORS.length];
 }
 
-function playerStats(st, count) {
-  const divisions = {}, troops = {};
-  for (let i = 0; i < count; i++) {
-    const o = st.owners[i];
-    if (o === null || o === undefined) continue;
-    divisions[o] = (divisions[o] || 0) + 1;
-    troops[o] = (troops[o] || 0) + st.troops[i];
-  }
-  return { divisions, troops };
-}
-
-function legendHtml(st, stats, myId) {
-  const { divisions, troops } = stats;
-  let max = 0;
-  for (const p of st.players) max = Math.max(max, divisions[p.id] || 0);
-  return st.players.map((p) => {
-    const name = p.name.length > 10 ? p.name.slice(0, 10) : p.name;
-    const div = divisions[p.id] || 0;
-    const trp = troops[p.id] || 0;
-    const lead = max > 0 && div === max;
-    const cls = "leg" + (p.id === myId ? " me" : "") + (lead ? " lead" : "");
-    return `<span class="${cls}" style="--c:${colorFor(st, p.id)}" title="${esc(p.name)}: ${div} divisions, ${trp} troops">` +
-      `<span class="leg-top"><i></i><span class="leg-name">${esc(name)}</span>${lead ? icon("crown", 11) : ""}</span>` +
-      `<span class="leg-bottom"><b>${div}</b> div <b>${trp}</b> trp</span></span>`;
-  }).join("");
-}
-
-function infoHtml(st, view, selected, stats, myId, left) {
-  const income = st.status === "playing"
-    ? `<span class="ab-income" title="Troops arrive every ${Math.round(INCOME_MS / 1000)}s"><i></i>+1 in <b class="inc-sec">${left}</b>s</span>`
-    : "";
+// The action bar only exists while something needs saying: a selection card or a
+// note ("Need 2+ troops", "Not adjacent"). Idle = no bar at all.
+function infoHtml(st, view, selected) {
   if (selected !== null && selected !== undefined) {
     const sub = view.note ? `<span class="info-note">${esc(view.note)}</span>` : "Tap a neighbouring enemy";
     return `<span class="sel-dot" style="--c:${colorFor(st, st.owners[selected])}"></span>` +
       `<span class="sel-text"><b>Your division &middot; ${st.troops[selected]} troops</b><small>${sub}</small></span>` +
-      income +
       (view.onCancel ? `<button type="button" class="sel-cancel" title="Cancel selection" aria-label="Cancel selection">&times;</button>` : "");
   }
-  if (view.note) return `<span class="info-note">${esc(view.note)}</span>${income}`;
-  const me = st.players.find((p) => p.id === myId);
-  if (!me) return `<span class="ab-status">Spectating</span>${income}`;
-  const div = stats.divisions[myId] || 0;
-  const trp = stats.troops[myId] || 0;
-  return `<span class="ab-status"><b>You:</b> ${div} ${div === 1 ? "division" : "divisions"} &middot; ${trp} troops</span>${income}`;
-}
-
-function syncIncome(game) {
-  const el = game.querySelector(".inc-sec");
-  if (!el) return;
-  const s = String(Math.max(0, Math.ceil((game._incomeAt - Date.now()) / 1000)));
-  if (el.textContent !== s) el.textContent = s;
+  if (view.note) return `<span class="info-note">${esc(view.note)}</span>`;
+  return "";
 }
 
 function popNum(el) {
@@ -152,7 +111,6 @@ function patchGameScreen(game, st, view, map) {
   const cls = `game theme-${st.theme}`;
   if (game.className !== cls) game.className = cls;
   if (game._neutral !== theme.tile) { game.style.setProperty("--neutral", theme.tile); game._neutral = theme.tile; }
-  game._incomeAt = st.lastTick + INCOME_MS;
 
   const title = game.querySelector(".gtitle");
   const titleText = view.title || st.label || "StateClash";
@@ -172,14 +130,9 @@ function patchGameScreen(game, st, view, map) {
   const ini = me ? initialOf(nameText) : "";
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
 
-  const stats = playerStats(st, states.length);
   const events = { captures: [], hits: [], pluses: [] };
   const targets = [];
   const colors = [];
-
-  const legend = game.querySelector(".legend");
-  const lHtml = legendHtml(st, stats, myId);
-  if (legend._h !== lHtml) { legend.innerHTML = lHtml; legend._h = lHtml; }
 
   const paths = game.querySelectorAll(".tile");
   const fxPaths = game.querySelectorAll(".tile-fx");
@@ -221,6 +174,7 @@ function patchGameScreen(game, st, view, map) {
         oneShot(p, "hit");
         events.hits.push(i);
       } else if (troops > prevTroops && !isNeutral) {
+        // Income arrives silently (+1 every 10s): float it, no timer UI.
         floatPlus(b);
         events.pluses.push(i);
       }
@@ -239,13 +193,12 @@ function patchGameScreen(game, st, view, map) {
   }
 
   const info = game.querySelector(".infobar");
-  const iHtml = infoHtml(st, view, selected, stats, myId, incomeLeft(st));
-  const iKey = iHtml.replace(/<b class="inc-sec">\d+<\/b>/, "");
-  if (info._h !== iKey) {
+  const iHtml = infoHtml(st, view, selected);
+  if (info._h !== iHtml) {
+    info._h = iHtml;
     info.innerHTML = iHtml;
-    info._h = iKey;
+    info.hidden = iHtml === "";
     info.classList.toggle("selecting", selected !== null && selected !== undefined);
-    syncIncome(game);
   }
 
   const overlay = game.querySelector(".overlay");
@@ -276,7 +229,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
   const themeName = (THEMES[st.theme] || THEMES.classic).name;
   const states = map.states;
   const neighbors = map.neighbors;
-  const stats = playerStats(st, states.length);
   const prev = root.querySelector(":scope > .game");
   if (prev && prev._timer) clearInterval(prev._timer);
   if (prev && prev._scene) { try { prev._scene.dispose(); } catch {} }
@@ -287,8 +239,9 @@ function mountGameScreen(root, st, view, map, playersKey) {
     return `<line class="lane" x1="${(p1.x * map.w / 100).toFixed(1)}" y1="${(p1.y * map.h / 100).toFixed(1)}" x2="${(p2.x * map.w / 100).toFixed(1)}" y2="${(p2.y * map.h / 100).toFixed(1)}"></line>`;
   }).join("");
 
+  const isSel = selected !== null && selected !== undefined;
   const regions = states.map((s, i) => {
-    const isTarget = selected !== null && selected !== undefined && neighbors[selected].includes(i) && st.owners[i] !== myId;
+    const isTarget = isSel && neighbors[selected].includes(i) && st.owners[i] !== myId;
     return `<path class="tile${st.owners[i] === null ? " neutral" : ""}${i === selected ? " sel" : ""}${isTarget ? " target" : ""}${i === view.strike ? " strike" : ""}" data-i="${i}" d="${s.d}" style="--c:${colorFor(st, st.owners[i])}" aria-label="Division ${i + 1}, ${st.troops[i]} troops"></path>`;
   }).join("");
 
@@ -300,7 +253,7 @@ function mountGameScreen(root, st, view, map, playersKey) {
     `<span class="tile-badge" data-i="${i}" style="left:${s.x}%;top:${s.y}%;--c:${colorFor(st, st.owners[i])}"><span class="tb-num">${st.troops[i]}</span></span>`
   ).join("");
 
-  const info = infoHtml(st, view, selected, stats, myId, incomeLeft(st));
+  const info = infoHtml(st, view, selected);
   const overlay = st.status === "ended" ? overlayHtml(didWin(st, myId), view.allowAgain) : "";
   const initial = me ? initialOf(me.name) : "";
 
@@ -315,7 +268,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
         <span class="who-dot">${esc(initial)}</span><span class="who-name">${me ? esc(me.name) : ""}</span>
       </div>
     </header>
-    <div class="legend">${legendHtml(st, stats, myId)}</div>
     <div class="mapwrap" style="background:${theme.bg}">
       <div class="map">
         <svg class="map-svg" viewBox="0 0 ${map.w} ${map.h}" preserveAspectRatio="none" role="group" aria-label="${esc(map.name)} map">
@@ -334,13 +286,12 @@ function mountGameScreen(root, st, view, map, playersKey) {
         <div class="map-badges">${badges}</div>
       </div>
     </div>
-    <div class="infobar${selected !== null && selected !== undefined ? " selecting" : ""}">${info}</div>
+    <div class="infobar${isSel ? " selecting" : ""}"${info ? "" : " hidden"}>${info}</div>
     ${overlay}
   </div>`;
 
   const game = root.querySelector(":scope > .game");
   game._neutral = theme.tile;
-  game._incomeAt = st.lastTick + INCOME_MS;
   // Seed caches so the first patch doesn't replay effects.
   const paths = game.querySelectorAll(".tile");
   const badgeEls = game.querySelectorAll(".tile-badge");
@@ -353,11 +304,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
     badgeEls[i]._t = st.troops[i];
     badgeEls[i]._c = color;
   }
-  syncIncome(game);
-  game._timer = setInterval(() => {
-    if (!game.isConnected) { clearInterval(game._timer); return; }
-    syncIncome(game);
-  }, 250);
 
   try {
     const stateCount = states.length;
@@ -370,12 +316,12 @@ function mountGameScreen(root, st, view, map, playersKey) {
       owners: states.map((_, i) => st.owners[i]),
       troops: states.map((_, i) => st.troops[i]),
       colors: snapColors,
-      targets: states.map((_, i) => selected !== null && selected !== undefined && neighbors[selected].includes(i) && st.owners[i] !== myId),
+      targets: states.map((_, i) => isSel && neighbors[selected].includes(i) && st.owners[i] !== myId),
       selected: selected ?? null,
       strike: view.strike ?? null,
       events: { captures: [], hits: [], pluses: [] },
     };
-    attach3d(game, map, st.theme);
+    if (!reducedMotion) attach3d(game, map, st.theme);
   } catch {}
 }
 
@@ -399,6 +345,7 @@ function attach3d(game, map, themeKey) {
     if (!game.isConnected) { handle.dispose(); return; }
     game._scene = handle;
     host.classList.add("map3d");
+    host.parentElement?.classList.add("mapwrap3d");
     host.style.background = handle.sky;
     handle.bindBadges([...host.querySelectorAll(".tile-badge")]);
     let canHover = false;
