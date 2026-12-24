@@ -16,6 +16,7 @@ export function renderMenu(app) {
       </div>
     </header>
 
+    <div class="menu-center">
     <div class="title-block">
       <div class="logo">${brandMark(46)}<span class="logo-text">State<span>Clash</span></span></div>
       <p class="tagline">Claim the whole map</p>
@@ -37,6 +38,7 @@ export function renderMenu(app) {
         <span class="mode-text"><b>Custom room</b><small>Invite friends</small></span>
         <span class="mode-arrow">${icon("chevron-right", 20)}</span>
       </button>
+    </div>
     </div>
 
     <p class="menu-foot">15 divisions · one winner</p>
