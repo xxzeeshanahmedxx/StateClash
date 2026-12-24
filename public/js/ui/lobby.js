@@ -164,7 +164,7 @@ export function startQueue(app) {
 export function connectRoom(app, roomId, opts = {}) {
   const sc = window.sc;
   const myId = "u" + sc.user.id;
-  let ws = null, st = null, selected = null, note = "", finished = false;
+  let ws = null, st = null, selected = null, note = "", finished = false, pendingFrom = null;
 
   const cleanup = () => { finished = true; try { ws && ws.close(); } catch {} };
   sc.cleanup = cleanup;
@@ -251,19 +251,27 @@ export function connectRoom(app, roomId, opts = {}) {
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
     } else if (getMap(st.map).neighbors[selected].includes(i)) {
+      pendingFrom = selected;
       ws.send(JSON.stringify({ type: "attack", from: selected, to: i }));
       selected = null;
     } else note = "Not adjacent";
     drawGame();
   }
 
-  function drawGame() {
+  function cancelSel() {
+    note = "";
+    selected = null;
+    drawGame();
+  }
+
+  function drawGame(lastFrom) {
     renderGameScreen(app, st, {
-      myId, selected, note, allowAgain: false,
+      myId, selected, note, allowAgain: false, onCancel: cancelSel, lastFrom,
       title: st.label || opts.label || "Online",
     });
     app.querySelector("#btnLeave").onclick = leave;
     app.querySelector("#btnMenu")?.addEventListener("click", leave);
+    app.querySelector(".sel-cancel")?.addEventListener("click", cancelSel);
     app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
@@ -276,7 +284,9 @@ export function connectRoom(app, roomId, opts = {}) {
       if (st.status === "lobby") { note = ""; drawLobby(); }
       else {
         if (selected !== null && st.owners[selected] !== myId) selected = null;
-        drawGame();
+        const lf = pendingFrom;
+        pendingFrom = null;
+        drawGame(lf);
       }
     } else if (m.type === "error") {
       note = m.message;

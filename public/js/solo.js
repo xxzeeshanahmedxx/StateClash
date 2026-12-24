@@ -14,9 +14,15 @@ export function startSolo(app, { theme, difficulty, map }) {
     { id: "b3", name: "Bot Ash", bot: true, difficulty, team: null },
   ];
   const st = createGame({ players, theme, map, mode: "ffa", label: "Solo" });
-  let selected = null, note = "", saved = false, tickN = 0, timer = null;
+  let selected = null, note = "", saved = false, tickN = 0, timer = null, striking = null, strikeTimer = null, lastFrom = null;
 
-  const stop = () => { if (timer) clearInterval(timer); timer = null; };
+  const stop = () => {
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (strikeTimer) clearTimeout(strikeTimer);
+    strikeTimer = null;
+    striking = null;
+  };
   sc.cleanup = stop;
   const leave = () => { stop(); sc.cleanup = null; sc.showMenu(); };
 
@@ -35,9 +41,18 @@ export function startSolo(app, { theme, difficulty, map }) {
     } catch {}
   }
 
+  function cancelSel() {
+    if (striking !== null) return;
+    selected = null;
+    note = "";
+    draw();
+  }
+
   function draw() {
+    const from = lastFrom;
+    lastFrom = null;
     renderGameScreen(app, st, {
-      myId, selected, note, allowAgain: true,
+      myId, selected, note, allowAgain: true, strike: striking, onCancel: cancelSel, lastFrom: from,
       title: `Solo · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
     });
     app.querySelector("#btnLeave").onclick = leave;
@@ -46,11 +61,12 @@ export function startSolo(app, { theme, difficulty, map }) {
       stop(); sc.cleanup = null;
       startSolo(app, { theme, difficulty, map });
     });
+    app.querySelector(".sel-cancel")?.addEventListener("click", cancelSel);
     app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
   function pick(i) {
-    if (st.status !== "playing") return;
+    if (st.status !== "playing" || striking !== null) return;
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
@@ -61,9 +77,23 @@ export function startSolo(app, { theme, difficulty, map }) {
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
     } else if (getMap(st.map).neighbors[selected].includes(i)) {
-      const res = attack(st, myId, selected, i);
-      if (!res.ok) note = res.error;
-      else { selected = null; if (st.status === "ended") save(); }
+      // Hold the result for a beat so the target flashes before the attack lands.
+      const from = selected;
+      striking = i;
+      draw();
+      strikeTimer = setTimeout(() => {
+        strikeTimer = null;
+        striking = null;
+        if (st.status !== "playing") { draw(); return; }
+        const res = attack(st, myId, from, i);
+        if (!res.ok) note = res.error;
+        else selected = null;
+        if (res.ok) lastFrom = from;
+        if (st.status === "ended") save();
+        draw();
+        if (st.status === "ended") stop();
+      }, 170);
+      return;
     } else note = "Not adjacent";
     draw();
     if (st.status === "ended") stop();
@@ -77,7 +107,7 @@ export function startSolo(app, { theme, difficulty, map }) {
         if (p.bot && st.status === "playing" && botAct(st, p.id, p.difficulty)) changed = true;
       }
     }
-    if (st.status === "ended") { save(); draw(); stop(); return; }
+    if (st.status === "ended") { stop(); save(); draw(); return; }
     if (changed) draw();
   }
 

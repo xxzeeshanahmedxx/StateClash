@@ -4,10 +4,11 @@ export const THEMES = {
   arctic: { name: "Arctic", bg: "linear-gradient(160deg,#2b4d63,#0a1620)", tile: "#7fa6bd" },
 };
 export const THEME_KEYS = Object.keys(THEMES);
-export const PLAYER_COLORS = ["#e5484d", "#3b82f6", "#2ecc71", "#f5c542", "#a855f7", "#f97316"];
+// Harmonised player palette: crimson, azure, emerald, amber, violet, orange.
+export const PLAYER_COLORS = ["#e5544b", "#3f8cff", "#2fbf71", "#f2b84b", "#9b6bff", "#ff8a4c"];
 
 // The "Classic" map theme follows the chosen appearance (crimson default, blue alternative).
-const CLASSIC_BLUE = { bg: "linear-gradient(160deg,#1e3a5a,#091322)", tile: "#4e6480" };
+const CLASSIC_BLUE = { bg: "linear-gradient(160deg,#22364f,#0a1220)", tile: "#5c6a7d" };
 
 export function isBlueAppearance() {
   return typeof document !== "undefined" && document.documentElement.dataset.appearance === "blue";
