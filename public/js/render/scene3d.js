@@ -12,9 +12,6 @@ const PALETTES = {
   "arctic:blue": { deep: 0x28558a, shallow: 0xb6daf0, fog: 0xdce9f6, sky: "linear-gradient(180deg,#5f8fc0 0%,#a9cde8 48%,#e6f2fb 100%)", landTint: "#9fb8d4", tintAmt: 0.26, neutral: "#8ea6bd", tokenTint: "#3e5570", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98 },
 };
 
-const EL = 0.76;
-const TAN_V = Math.tan(THREE.MathUtils.degToRad(20));
-
 function polyShape(d, gap, w, h) {
   const pts = [];
   const re = /[ML]\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/g;
@@ -63,18 +60,23 @@ export function createScene(host, opts = {}) {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(pal.fog, 2000, 4300);
-  const camera = new THREE.PerspectiveCamera(40, 1, 10, 9000);
+  // Straight-down orthographic camera: the board reads like a top-down table,
+  // and its depth comes from the long shadows thrown by a low sun.
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3000);
+  camera.position.set(0, 900, 0);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(0, 0, 0);
 
-  // Lights: soft sky fill + warm sun with a single shadow map.
-  scene.add(new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, 1.0));
-  const sun = new THREE.DirectionalLight(pal.sun, 2.7);
-  sun.position.set(320, 520, 200);
+  scene.add(new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, 0.5));
+  const sun = new THREE.DirectionalLight(pal.sun, 3.4);
+  sun.position.set(-300, 300, -320);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera;
-  sc.left = -450; sc.right = 450; sc.top = 450; sc.bottom = -450; sc.near = 40; sc.far = 1800;
+  sc.left = -430; sc.right = 430; sc.top = 430; sc.bottom = -430; sc.near = 50; sc.far = 1700;
   sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.0008;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.5;
   scene.add(sun);
 
   // Sea: lighter shallow bed under a deeper moving surface.
@@ -106,9 +108,9 @@ export function createScene(host, opts = {}) {
   const tiles = [];
   const now0 = performance.now();
   map.states.forEach((s, i) => {
-    const { sh, cx, cz } = polyShape(s.d, 0.985, map.w, map.h);
-    const depth = 12 + ((i * 7 + 3) % 5) * 5;
-    const bevel = 2.5;
+    const { sh, cx, cz } = polyShape(s.d, 0.955, map.w, map.h);
+    const depth = 10 + ((i * 7 + 3) % 5) * 7;
+    const bevel = 3;
     const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: 2, bevelSegments: 2 });
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshStandardMaterial({ color: neutral.clone(), roughness: 1, metalness: 0, flatShading: true });
@@ -147,19 +149,21 @@ export function createScene(host, opts = {}) {
     rings.push({ m, t: 0 });
   }
 
-  let fit = 1200, disposed = false, hovered = -1, raf = 0, ro = null, badgeEls = [], badgeOrig = [];
+  let disposed = false, hovered = -1, raf = 0, ro = null, badgeEls = [], badgeOrig = [];
   const proj = new THREE.Vector3();
 
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (w < 2 || h < 2) return;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const aspect = w / h;
+    const halfW = map.w / 2 + 12;
+    const halfH = map.h / 2 + 16;
+    const wide = halfW > halfH * aspect;
+    const vw = wide ? halfW : halfH * aspect;
+    const vh = wide ? halfW / aspect : halfH;
+    camera.left = -vw; camera.right = vw; camera.top = vh; camera.bottom = -vh;
     camera.updateProjectionMatrix();
-    fit = Math.max(
-      (map.w / 2 + 16) / (TAN_V * camera.aspect),
-      (map.h / 2 * Math.sin(EL) + 44) / TAN_V
-    ) * 1.13;
   }
 
   function update(snap) {
@@ -197,11 +201,9 @@ export function createScene(host, opts = {}) {
     }
   }
 
-  function placeCamera(t) {
-    const az = Math.sin(t * 0.2) * 0.035;
-    const el = EL + Math.sin(t * 0.16) * 0.012;
-    camera.position.set(Math.sin(az) * Math.cos(el) * fit, Math.sin(el) * fit, Math.cos(az) * Math.cos(el) * fit);
-    camera.lookAt(0, 8, 0);
+  function placeCamera() {
+    camera.position.set(0, 900, 0);
+    camera.lookAt(0, 0, 0);
   }
 
   const t0 = performance.now();
@@ -236,8 +238,8 @@ export function createScene(host, opts = {}) {
 
       // Emissive layer for target pulse, selection, strike flash, hit and capture flash.
       let amp = 0, col = accent;
-      if (tl.isTarget) { const p = 0.2 + Math.sin(t * 4.4 + tl.i * 0.8) * 0.13; if (p > amp) { amp = p; col = accent; } }
-      if (tl.isSel) { const p = 0.28 + Math.sin(t * 3.6) * 0.12; if (p > amp) { amp = p; col = accentStrong; } }
+      if (tl.isTarget) { const p = 0.1 + Math.sin(t * 4.4 + tl.i * 0.8) * 0.06; if (p > amp) { amp = p; col = accent; } }
+      if (tl.isSel) { const p = 0.14 + Math.sin(t * 3.6) * 0.06; if (p > amp) { amp = p; col = accentStrong; } }
       if (tl.isStrike) { const p = 0.55 + Math.sin(t * 34) * 0.25; if (p > amp) { amp = p; col = white; } }
       if (tl.hit > 0) { const p = tl.hit * 0.9; if (p > amp) { amp = p; col = danger; } }
       if (tl.flash > 0) { const p = tl.flash * 1.15; if (p > amp) { amp = p; col = tl.flashColor; } }
@@ -264,7 +266,7 @@ export function createScene(host, opts = {}) {
       rg.m.material.opacity = 1 - rg.t;
     }
 
-    placeCamera(t);
+    placeCamera();
     renderer.render(scene, camera);
 
     // Keep the HTML troop badges pinned above their tiles.
