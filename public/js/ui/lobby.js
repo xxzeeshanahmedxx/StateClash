@@ -11,7 +11,7 @@ export function renderCustom(app) {
   const sc = window.sc;
   app.innerHTML = `<div class="subpage">
     <div class="sub-top">
-      <button class="icon-btn" id="back">${icon("arrow-left", 18)}<span>Back</span></button>
+      <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
       <div class="sub-title">Custom match</div>
       <span class="chip">${icon("users", 14)} Private</span>
     </div>
@@ -196,7 +196,7 @@ export function connectRoom(app, roomId, opts = {}) {
 
     app.innerHTML = `<div class="subpage lobby-page">
       <div class="sub-top">
-        <button class="icon-btn" id="leave">${icon("arrow-left", 18)}<span>Leave</span></button>
+        <button class="icon-btn" id="leave" title="Leave" aria-label="Leave room">${icon("arrow-left", 18)}</button>
         <div class="sub-title">${esc(st.label || (isTeams ? "Custom Team Up" : "Custom FFA"))}</div>
         <span class="chip">${icon("flag", 13)} ${esc(mapLabel(st.map))}</span>
       </div>

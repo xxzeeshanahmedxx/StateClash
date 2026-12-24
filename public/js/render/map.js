@@ -155,7 +155,7 @@ function mountGameScreen(root, st, view, map, playersKey) {
 
   root.innerHTML = `<div class="${`game theme-${st.theme}`}" data-map="${esc(map.key)}" data-players="${esc(playersKey)}" style="--neutral:${theme.tile}">
     <header class="hud">
-      <button class="icon-btn hud-back" id="btnLeave" title="Back to menu" aria-label="Back to menu">${icon("arrow-left", 18)}<span>Menu</span></button>
+      <button class="icon-btn hud-back" id="btnLeave" title="Back to menu" aria-label="Back to menu">${icon("arrow-left", 18)}</button>
       <div class="hud-title">
         <div class="gtitle">${esc(view.title || st.label || "StateClash")}</div>
         <div class="hud-meta"><span class="theme-dot" style="background:${theme.tile}"></span>${esc(mapLabel(st.map))} &middot; ${esc(theme.name)}</div>

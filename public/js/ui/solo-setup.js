@@ -6,7 +6,7 @@ export function renderSoloSetup(app) {
   const sc = window.sc;
   app.innerHTML = `<div class="subpage">
     <div class="sub-top">
-      <button class="icon-btn" id="back">${icon("arrow-left", 18)}<span>Back</span></button>
+      <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
       <div class="sub-title">Solo battle</div>
       <span class="chip">${icon("target", 14)} You vs 3 bots</span>
     </div>

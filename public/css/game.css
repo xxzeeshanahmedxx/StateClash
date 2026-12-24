@@ -21,7 +21,6 @@
   box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, .06);
 }
 .hud-back { justify-self: start; }
-.hud-back span { display: none; }
 .hud-title { min-width: 0; text-align: center; }
 .gtitle {
   font-family: var(--font-display);
