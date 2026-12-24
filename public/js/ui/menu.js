@@ -10,34 +10,38 @@ export function renderMenu(app) {
 
   app.innerHTML = `<div class="menu">
     <header class="menu-top">
-      <div class="brand">${brandMark(32)}<span class="brand-name">State<span class="dot">Clash</span></span></div>
+      <div class="brand">${brandMark(34)}<span class="brand-name">State<span class="dot">Clash</span></span></div>
       <div class="top-actions">
         <span class="userchip"><span class="avatar">${esc(initial)}</span><span class="name">${esc(sc.user.username)}</span></span>
-        <button id="history" class="icon-btn square" title="Career" aria-label="Career">${icon("trophy", 18)}</button>
+        <button id="history" class="icon-btn has-label" title="Match history">${icon("clock", 18)}<span class="btn-label">History</span></button>
         <button id="signout" class="icon-btn square" title="Sign out" aria-label="Sign out">${icon("log-out", 18)}</button>
       </div>
     </header>
 
-    <div class="mode-list">
+    <div class="menu-intro">
+      <h2>Choose your mode</h2>
+      <p>Battle the bots solo, or take on other commanders online.</p>
+    </div>
+
+    <div class="mode-grid">
       <button class="mode-tile solo featured" id="soloTile" type="button">
-        <span class="mode-icon">${icon("target", 26)}</span>
-        <span class="mode-text"><b>Solo battle</b><small>You vs 3 bots</small></span>
-        <span class="mode-arrow">${icon("chevron-right", 20)}</span>
+        <span class="mode-top"><span class="mode-icon">${icon("target", 24)}</span><span class="mode-badge">Offline</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
+        <h3>Solo</h3>
+        <span class="mode-tag">Play vs bots</span>
       </button>
       <button class="mode-tile online" id="quick" type="button">
-        <span class="mode-icon">${icon("zap", 26)}</span>
-        <span class="mode-text"><b>Quick match</b><small>Play real players</small></span>
-        <span class="mode-arrow">${icon("chevron-right", 20)}</span>
+        <span class="mode-top"><span class="mode-icon">${icon("zap", 24)}</span><span class="mode-badge">Live</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
+        <h3>Quick Match</h3>
+        <span class="mode-tag">Find a match</span>
       </button>
       <button class="mode-tile custom" id="custom" type="button">
-        <span class="mode-icon">${icon("users", 26)}</span>
-        <span class="mode-text"><b>Custom room</b><small>Invite friends</small></span>
-        <span class="mode-arrow">${icon("chevron-right", 20)}</span>
+        <span class="mode-top"><span class="mode-icon">${icon("users", 24)}</span><span class="mode-badge">Friends</span><span class="mode-arrow">${icon("chevron-right", 20)}</span></span>
+        <h3>Custom Room</h3>
+        <span class="mode-tag">Play with friends</span>
       </button>
     </div>
 
-    <div class="setup-card solo-setup" id="soloSetup">
-      <div class="setup-head">Battle setup</div>
+    <div class="solo-setup" id="soloSetup">
       <div class="setup-actions">
         <div class="setup-group">
           <span class="setup-label">Difficulty</span>
@@ -56,10 +60,10 @@ export function renderMenu(app) {
           <input type="hidden" id="theme" value="${THEME_KEYS[0]}">
         </div>
       </div>
-      <button id="solo" class="solo-cta">${icon("play", 16)} Play solo</button>
+      <button id="solo" class="solo-cta">${icon("play", 16)} Play Solo</button>
     </div>
 
-    <p class="menu-foot">50 states · one winner</p>
+    <p class="menu-foot">50 states. One winner.</p>
   </div>`;
 
   const wireGroup = (groupId, inputId) => {

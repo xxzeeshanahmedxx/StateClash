@@ -5,11 +5,6 @@ import { icon } from "../icons.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// The map data sits in a small part of its 0-100 box. Spread it over the board.
-const X0 = 4, X1 = 71, Y0 = 8, Y1 = 87;
-const mx = (x) => (8 + ((x - X0) / (X1 - X0)) * 84).toFixed(2);
-const my = (y) => (8 + ((y - Y0) / (Y1 - Y0)) * 84).toFixed(2);
-
 export function colorFor(st, pid) {
   if (pid === null || pid === undefined) return "var(--neutral)";
   const idx = st.players.findIndex((p) => p.id === pid);
@@ -36,27 +31,27 @@ export function renderGameScreen(root, st, view) {
 
   const tiles = STATES.map((s, i) => {
     const isTarget = selected !== null && selected !== undefined && NEIGHBORS[selected].includes(i) && st.owners[i] !== myId;
-    return `<button class="tile${i === selected ? " sel" : ""}${isTarget ? " target" : ""}" data-i="${i}" style="left:${mx(s.x)}%;top:${my(s.y)}%;--c:${colorFor(st, st.owners[i])}" title="${esc(s.name)}" aria-label="${esc(s.name)}, ${st.troops[i]} troops"><span class="abbr">${s.abbr}</span><b class="tr">${st.troops[i]}</b></button>`;
+    return `<button class="tile${i === selected ? " sel" : ""}${isTarget ? " target" : ""}" data-i="${i}" style="left:${s.x}%;top:${s.y}%;--c:${colorFor(st, st.owners[i])}" title="${esc(s.name)}" aria-label="${esc(s.name)}, ${st.troops[i]} troops"><span class="abbr">${s.abbr}</span><b class="tr">${st.troops[i]}</b></button>`;
   }).join("");
 
   let info;
   if (selected !== null && selected !== undefined) {
-    info = `<b>${esc(STATES[selected].name)}</b><span class="info-sep">&middot;</span>${st.troops[selected]} troops<span class="info-sep">&middot;</span>Tap a neighbour`;
+    info = `<b>${esc(STATES[selected].name)}</b><span class="info-sep">&middot;</span>${st.troops[selected]} troops<span class="info-sep">&middot;</span>Pick a neighboring state`;
   } else if (view.note) {
     info = `<span class="info-note">${esc(view.note)}</span>`;
   } else {
-    info = `Tap your state, then a target`;
+    info = `Select your state, then a target`;
   }
 
   let overlay = "";
   if (st.status === "ended") {
     const won = didWin(st, myId);
     overlay = `<div class="overlay ${won ? "win" : "lose"}"><div class="panel result-panel">
-      <div class="result-icon">${icon(won ? "trophy" : "flag", 32)}</div>
+      <div class="result-icon">${icon(won ? "trophy" : "flag", 30)}</div>
       <h2>${won ? "Victory" : "Defeat"}</h2>
-      <p class="result-sub">${won ? "The map is yours." : "The states slipped away."}</p>
+      <p class="result-sub">${won ? "The map is yours. Well played, commander." : "The states slipped away. Regroup and try again."}</p>
       <div class="actions">
-        ${view.allowAgain ? `<button id="btnAgain">${icon("rotate", 16)} Again</button>` : ""}
+        ${view.allowAgain ? `<button id="btnAgain">${icon("rotate", 16)} Play again</button>` : ""}
         <button id="btnMenu" class="secondary">${icon("arrow-left", 16)} Menu</button>
       </div>
     </div></div>`;
