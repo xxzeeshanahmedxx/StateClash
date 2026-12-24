@@ -592,7 +592,7 @@
 @media (max-height: 620px) {
   .auth-screen { gap: 10px; padding-top: 12px; }
   .logo-text { font-size: 32px; }
-  .tagline { display: none; }
+  .tagline { font-size: 10px; letter-spacing: .18em; }
   .mode-text b { font-size: 19px; }
   .mode-tile { padding: 10px 12px; }
   .mode-icon { width: 42px; height: 42px; }
