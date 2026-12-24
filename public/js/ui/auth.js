@@ -1,23 +1,5 @@
 import { req } from "../api.js";
-import { getMap, DEFAULT_MAP } from "/shared/maps.js";
 import { icon, brandMark } from "../icons.js";
-
-const HERO_LIT = ["#ffc93c", "#e5484d", "#ffe08a", "#ff7b7b", "#c81e2b", "#ffb347"];
-
-function heroMap() {
-  const dots = getMap(DEFAULT_MAP).states.map((s, i) => {
-    const color = i < HERO_LIT.length ? HERO_LIT[i] : "";
-    const left = (8 + s.x * 0.84).toFixed(1);
-    const top = (12 + s.y * 0.76).toFixed(1);
-    const style = `left:${left}%;top:${top}%;${color ? `--c:${color}` : ""}`;
-    return `<span class="hm-dot${color ? " lit" : ""}" style="${style}"></span>`;
-  }).join("");
-  return `<div class="hero-map" aria-hidden="true">
-    <span class="hm-chip">6 divisions claimed</span>
-    <span class="hm-legend"><i></i>Live map</span>
-    ${dots}
-  </div>`;
-}
 
 export function renderAuth(app) {
   let mode = "login";
@@ -28,9 +10,8 @@ export function renderAuth(app) {
     app.innerHTML = `<div class="auth-screen">
       <div class="title-block">
         <div class="logo">${brandMark(46)}<span class="logo-text">State<span>Clash</span></span></div>
-        <p class="tagline">Claim all 15 divisions</p>
+        <p class="tagline">Claim the whole map</p>
       </div>
-      ${heroMap()}
       <section class="auth-card">
         <h2>${isLogin ? "Welcome back" : "New commander"}</h2>
         <div class="segmented" role="tablist" aria-label="Account mode">
