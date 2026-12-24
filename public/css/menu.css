@@ -97,7 +97,7 @@
 .menu-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   padding: 2px 2px 10px;
   border-bottom: 1px solid var(--stroke);
@@ -251,7 +251,9 @@
   vertical-align: -1px;
 }
 .solo-cta { width: 100%; min-height: 52px; font-size: 19px; border-radius: 16px; }
+.solo-card .solo-cta { margin-top: 16px; }
 .menu-foot {
+  margin-top: auto;
   text-align: center;
   color: var(--muted);
   font-size: 10px;

@@ -3,6 +3,7 @@ import { renderAuth } from "./ui/auth.js";
 import { renderMenu } from "./ui/menu.js";
 import { renderHistory } from "./ui/history.js";
 import { renderCustom, startQueue, connectRoom } from "./ui/lobby.js";
+import { renderSoloSetup } from "./ui/solo-setup.js";
 import { startSolo } from "./solo.js";
 
 const app = document.getElementById("app");
@@ -16,6 +17,7 @@ const sc = window.sc = {
   showMenu() { sc.reset(); renderMenu(app); },
   showHistory() { sc.reset(); renderHistory(app); },
   showCustom() { sc.reset(); renderCustom(app); },
+  showSoloSetup() { sc.reset(); renderSoloSetup(app); },
   startSolo(settings) { sc.reset(); startSolo(app, settings); },
   startQueue() { sc.reset(); startQueue(app); },
   connectRoom(roomId, opts) { sc.reset(); connectRoom(app, roomId, opts); },
