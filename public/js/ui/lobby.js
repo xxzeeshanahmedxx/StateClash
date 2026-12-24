@@ -1,6 +1,6 @@
 import { req, wsUrl } from "../api.js";
 import { renderGameScreen } from "../render/map.js";
-import { getMap, MAP_KEYS, mapLabel } from "/shared/maps.js";
+import { MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { THEMES, THEME_KEYS, PLAYER_COLORS, themeColors } from "/shared/themes.js";
 import { icon } from "../icons.js";
 
@@ -250,11 +250,11 @@ export function connectRoom(app, roomId, opts = {}) {
       selected = null;
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
-    } else if (getMap(st.map).neighbors[selected].includes(i)) {
+    } else {
       pendingFrom = selected;
       ws.send(JSON.stringify({ type: "attack", from: selected, to: i }));
       selected = null;
-    } else note = "Not adjacent";
+    }
     drawGame();
   }
 

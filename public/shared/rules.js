@@ -38,8 +38,6 @@ export function income(st, now = Date.now()) {
 
 export function attack(st, playerId, from, to) {
   if (st.status !== "playing") return { ok: false, error: "Game over" };
-  const neighbors = getMap(st.map).neighbors;
-  if (!neighbors[from] || !neighbors[from].includes(to)) return { ok: false, error: "Not adjacent" };
   if (st.owners[from] !== playerId) return { ok: false, error: "Not your division" };
   if (st.owners[to] === playerId) return { ok: false, error: "Already yours" };
   if (st.troops[from] <= 1) return { ok: false, error: "Need 2+ troops to attack" };

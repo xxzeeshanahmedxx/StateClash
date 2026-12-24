@@ -5,13 +5,13 @@ import { attack } from "./rules.js";
 export function botAct(st, botId, difficulty = "normal") {
   if (st.status !== "playing") return null;
   if (difficulty === "easy" && Math.random() < 0.6) return null;
-  const m = getMap(st.map);
+  const total = getMap(st.map).states.length;
   const options = [];
-  for (let from = 0; from < m.states.length; from++) {
+  for (let from = 0; from < total; from++) {
     if (st.owners[from] !== botId || st.troops[from] <= 1) continue;
     const send = st.troops[from] - 1;
-    for (const to of m.neighbors[from]) {
-      if (st.owners[to] === botId) continue;
+    for (let to = 0; to < total; to++) {
+      if (to === from || st.owners[to] === botId) continue;
       const def = st.troops[to];
       const margin = send - def;
       if (difficulty === "easy") {

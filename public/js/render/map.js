@@ -31,19 +31,6 @@ export function colorFor(st, pid) {
   return PLAYER_COLORS[idx % PLAYER_COLORS.length];
 }
 
-// The action bar only exists while something needs saying: a selection card or a
-// note ("Need 2+ troops", "Not adjacent"). Idle = no bar at all.
-function infoHtml(st, view, selected) {
-  if (selected !== null && selected !== undefined) {
-    const sub = view.note ? `<span class="info-note">${esc(view.note)}</span>` : "Tap a neighbouring enemy";
-    return `<span class="sel-dot" style="--c:${colorFor(st, st.owners[selected])}"></span>` +
-      `<span class="sel-text"><b>Your division &middot; ${st.troops[selected]} troops</b><small>${sub}</small></span>` +
-      (view.onCancel ? `<button type="button" class="sel-cancel" title="Cancel selection" aria-label="Cancel selection">&times;</button>` : "");
-  }
-  if (view.note) return `<span class="info-note">${esc(view.note)}</span>`;
-  return "";
-}
-
 function popNum(el) {
   if (!el.animate) return;
   try {
@@ -113,8 +100,6 @@ function patchGameScreen(game, st, view, map) {
   const theme = themeColors(st.theme);
   const themeName = (THEMES[st.theme] || THEMES.classic).name;
   const states = map.states;
-  const neighbors = map.neighbors;
-
   const cls = `game theme-${st.theme}`;
   if (game.className !== cls) game.className = cls;
   if (game._neutral !== theme.tile) { game.style.setProperty("--neutral", theme.tile); game._neutral = theme.tile; }
@@ -160,7 +145,7 @@ function patchGameScreen(game, st, view, map) {
       fx.setAttribute("fill", isNeutral ? "url(#tHatch)" : "url(#tShade)");
       p._n = isNeutral;
     }
-    const isTarget = selected !== null && selected !== undefined && neighbors[selected].includes(i) && owner !== myId;
+    const isTarget = selected !== null && selected !== undefined && owner !== myId;
     targets.push(isTarget);
     const flags = [["sel", i === selected], ["target", isTarget], ["strike", i === view.strike]];
     for (const [name, want] of flags) if (p.classList.contains(name) !== want) p.classList.toggle(name, want);
@@ -199,15 +184,6 @@ function patchGameScreen(game, st, view, map) {
     b._t = troops;
   }
 
-  const info = game.querySelector(".infobar");
-  const iHtml = infoHtml(st, view, selected);
-  if (info._h !== iHtml) {
-    info._h = iHtml;
-    info.innerHTML = iHtml;
-    info.hidden = iHtml === "";
-    info.classList.toggle("selecting", selected !== null && selected !== undefined);
-  }
-
   const overlay = game.querySelector(".overlay");
   if (st.status === "ended") {
     const won = didWin(st, myId);
@@ -235,7 +211,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
   const theme = themeColors(st.theme);
   const themeName = (THEMES[st.theme] || THEMES.classic).name;
   const states = map.states;
-  const neighbors = map.neighbors;
   const prev = root.querySelector(":scope > .game");
   if (prev && prev._timer) clearInterval(prev._timer);
   if (prev && prev._scene) { try { prev._scene.dispose(); } catch {} }
@@ -247,7 +222,7 @@ function mountGameScreen(root, st, view, map, playersKey) {
 
   const isSel = selected !== null && selected !== undefined;
   const regions = states.map((s, i) => {
-    const isTarget = isSel && neighbors[selected].includes(i) && st.owners[i] !== myId;
+    const isTarget = isSel && st.owners[i] !== myId;
     return `<path class="tile${st.owners[i] === null ? " neutral" : ""}${i === selected ? " sel" : ""}${isTarget ? " target" : ""}${i === view.strike ? " strike" : ""}" data-i="${i}" d="${s.d}" style="--c:${colorFor(st, st.owners[i])}" aria-label="Division ${i + 1}, ${st.troops[i]} troops"></path>`;
   }).join("");
 
@@ -259,7 +234,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
     `<span class="tile-badge" data-i="${i}" style="left:${s.x}%;top:${s.y}%;--c:${colorFor(st, st.owners[i])}"><span class="tb-num">${st.troops[i]}</span></span>`
   ).join("");
 
-  const info = infoHtml(st, view, selected);
   const overlay = st.status === "ended" ? overlayHtml(didWin(st, myId), view.allowAgain) : "";
   const initial = me ? initialOf(me.name) : "";
 
@@ -292,7 +266,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
         <div class="map-badges">${badges}</div>
       </div>
     </div>
-    <div class="infobar${isSel ? " selecting" : ""}"${info ? "" : " hidden"}>${info}</div>
     ${overlay}
   </div>`;
 
@@ -322,7 +295,7 @@ function mountGameScreen(root, st, view, map, playersKey) {
       owners: states.map((_, i) => st.owners[i]),
       troops: states.map((_, i) => st.troops[i]),
       colors: snapColors,
-      targets: states.map((_, i) => isSel && neighbors[selected].includes(i) && st.owners[i] !== myId),
+      targets: states.map((_, i) => isSel && st.owners[i] !== myId),
       selected: selected ?? null,
       strike: view.strike ?? null,
       events: { captures: [], hits: [], pluses: [] },

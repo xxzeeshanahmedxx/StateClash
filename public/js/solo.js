@@ -1,5 +1,4 @@
 import { renderGameScreen } from "./render/map.js";
-import { getMap } from "/shared/maps.js";
 import { createGame, income, attack, didWin } from "/shared/rules.js";
 import { botAct } from "/shared/bots.js";
 import { req } from "./api.js";
@@ -76,7 +75,7 @@ export function startSolo(app, { theme, difficulty, map }) {
       selected = null;
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
-    } else if (getMap(st.map).neighbors[selected].includes(i)) {
+    } else {
       // Hold the result for a beat so the target flashes before the attack lands.
       const from = selected;
       striking = i;
@@ -94,7 +93,7 @@ export function startSolo(app, { theme, difficulty, map }) {
         if (st.status === "ended") stop();
       }, 170);
       return;
-    } else note = "Not adjacent";
+    }
     draw();
     if (st.status === "ended") stop();
   }

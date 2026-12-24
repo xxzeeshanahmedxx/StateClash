@@ -8,7 +8,6 @@ export function renderSoloSetup(app) {
     <div class="sub-top">
       <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
       <div class="sub-title">Solo battle</div>
-      <span class="chip">${icon("target", 14)} You vs 3 bots</span>
     </div>
 
     <section class="surface-card solo-card">
