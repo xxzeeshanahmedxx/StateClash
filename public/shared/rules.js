@@ -1,6 +1,6 @@
 import { getMap, DEFAULT_MAP } from "./maps.js";
 
-export const INCOME_MS = 10000;
+export const INCOME_MS = 5000;
 export const OWNED_START = 3;
 export const NEUTRAL_START = 2;
 
@@ -85,6 +85,9 @@ export function checkWin(st) {
   for (const p of st.players) {
     if (counts[p.id] === count) { finish(st, { type: "player", id: p.id }); return; }
   }
+  // Last player with any division standing wins, even if neutral land is left.
+  const alive = st.players.filter((p) => counts[p.id] > 0);
+  if (alive.length === 1) finish(st, { type: "player", id: alive[0].id });
 }
 
 function finish(st, winner) {

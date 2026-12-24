@@ -98,13 +98,37 @@ export function startSolo(app, { theme, difficulty, map }) {
     if (st.status === "ended") stop();
   }
 
+  function myCount() {
+    let n = 0;
+    for (let i = 0; i < 15; i++) if (st.owners[i] === myId) n++;
+    return n;
+  }
+
   function tick() {
     if (st.status !== "playing") return;
     let changed = income(st, Date.now()) > 0;
-    if (++tickN % 3 === 0) {
-      for (const p of players) {
-        if (p.bot && st.status === "playing" && botAct(st, p.id, p.difficulty)) changed = true;
+    // One bot moves every 2 seconds, rotating through the three bots.
+    if (++tickN % 2 === 0) {
+      const bots = players.filter((p) => p.bot);
+      const bot = bots[(tickN / 2 - 1) % bots.length];
+      if (st.status === "playing" && botAct(st, bot.id, bot.difficulty)) {
+        changed = true;
+        // Hard bots press the advantage with one extra move when they can.
+        if (bot.difficulty === "hard" && st.status === "playing" && botAct(st, bot.id, bot.difficulty)) changed = true;
       }
+    }
+    // Losing every division ends the match at once, with the leading bot as winner.
+    if (st.status === "playing" && myCount() === 0) {
+      let top = null, topN = -1;
+      for (const p of players) {
+        if (!p.bot) continue;
+        let n = 0;
+        for (let i = 0; i < 15; i++) if (st.owners[i] === p.id) n++;
+        if (n > topN) { topN = n; top = p; }
+      }
+      st.status = "ended";
+      st.endedAt = Date.now();
+      st.winner = top ? { type: "player", id: top.id } : null;
     }
     if (st.status === "ended") { stop(); save(); draw(); return; }
     if (changed) draw();
