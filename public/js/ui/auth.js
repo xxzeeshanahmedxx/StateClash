@@ -1,26 +1,19 @@
 import { req } from "../api.js";
-import { STATES } from "/shared/us-states.js";
+import { getMap, DEFAULT_MAP } from "/shared/maps.js";
 import { icon, brandMark } from "../icons.js";
 
-const HERO_LIT = {
-  CA: "#f2c14e",
-  TX: "#e63946",
-  NY: "#ffd978",
-  FL: "#ff6b6b",
-  IL: "#c81e2b",
-  WA: "#ffb347",
-};
+const HERO_LIT = ["#ffc93c", "#e5484d", "#ffe08a", "#ff7b7b", "#c81e2b", "#ffb347"];
 
 function heroMap() {
-  const dots = STATES.map((s) => {
-    const color = HERO_LIT[s.abbr];
-    const left = (10 + ((s.x - 4) / 67) * 80).toFixed(1);
-    const top = (14 + ((s.y - 8) / 79) * 72).toFixed(1);
+  const dots = getMap(DEFAULT_MAP).states.map((s, i) => {
+    const color = i < HERO_LIT.length ? HERO_LIT[i] : "";
+    const left = (8 + s.x * 0.84).toFixed(1);
+    const top = (12 + s.y * 0.76).toFixed(1);
     const style = `left:${left}%;top:${top}%;${color ? `--c:${color}` : ""}`;
     return `<span class="hm-dot${color ? " lit" : ""}" style="${style}"></span>`;
   }).join("");
   return `<div class="hero-map" aria-hidden="true">
-    <span class="hm-chip">6 states claimed</span>
+    <span class="hm-chip">6 divisions claimed</span>
     <span class="hm-legend"><i></i>Live map</span>
     ${dots}
   </div>`;
@@ -35,7 +28,7 @@ export function renderAuth(app) {
     app.innerHTML = `<div class="auth-screen">
       <div class="title-block">
         <div class="logo">${brandMark(46)}<span class="logo-text">State<span>Clash</span></span></div>
-        <p class="tagline">Claim all 50 states</p>
+        <p class="tagline">Claim all 15 divisions</p>
       </div>
       ${heroMap()}
       <section class="auth-card">

@@ -1,25 +1,27 @@
-import { NEIGHBORS, STATE_COUNT } from "./us-states.js";
+import { getMap, DEFAULT_MAP } from "./maps.js";
 
 export const INCOME_MS = 10000;
 export const OWNED_START = 3;
 export const NEUTRAL_START = 2;
 
-export function createGame({ players, theme = "classic", mode = "ffa", label = "" }) {
+export function createGame({ players, theme = "classic", mode = "ffa", label = "", map = DEFAULT_MAP }) {
+  const m = getMap(map);
+  const count = m.states.length;
   const owners = {}, troops = {}, stats = {};
-  const order = [...Array(STATE_COUNT).keys()];
+  const order = [...Array(count).keys()];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
   players.forEach((p) => { stats[p.id] = { captured: 0, lost: 0 }; });
-  const share = Math.floor(STATE_COUNT / players.length);
+  const share = Math.floor(count / players.length);
   order.forEach((state, i) => {
     const p = i < share * players.length ? players[Math.floor(i / share)] : null;
     owners[state] = p ? p.id : null;
     troops[state] = p ? OWNED_START : NEUTRAL_START;
   });
   return {
-    status: "playing", mode, label, theme, players,
+    status: "playing", mode, label, theme, map: m.key, players,
     owners, troops, stats,
     lastTick: Date.now(), startedAt: Date.now(), endedAt: 0, winner: null,
   };
@@ -29,14 +31,16 @@ export function income(st, now = Date.now()) {
   const ticks = Math.floor((now - st.lastTick) / INCOME_MS);
   if (ticks <= 0 || st.status !== "playing") return 0;
   st.lastTick += ticks * INCOME_MS;
-  for (let i = 0; i < STATE_COUNT; i++) if (st.owners[i] !== null) st.troops[i] += ticks;
+  const count = getMap(st.map).states.length;
+  for (let i = 0; i < count; i++) if (st.owners[i] !== null) st.troops[i] += ticks;
   return ticks;
 }
 
 export function attack(st, playerId, from, to) {
   if (st.status !== "playing") return { ok: false, error: "Game over" };
-  if (!NEIGHBORS[from] || !NEIGHBORS[from].includes(to)) return { ok: false, error: "Not adjacent" };
-  if (st.owners[from] !== playerId) return { ok: false, error: "Not your state" };
+  const neighbors = getMap(st.map).neighbors;
+  if (!neighbors[from] || !neighbors[from].includes(to)) return { ok: false, error: "Not adjacent" };
+  if (st.owners[from] !== playerId) return { ok: false, error: "Not your division" };
   if (st.owners[to] === playerId) return { ok: false, error: "Already yours" };
   if (st.troops[from] <= 1) return { ok: false, error: "Need 2+ troops to attack" };
   const send = st.troops[from] - 1;
@@ -59,10 +63,11 @@ export function attack(st, playerId, from, to) {
 
 export function checkWin(st) {
   if (st.status !== "playing") return;
+  const count = getMap(st.map).states.length;
   if (st.mode === "teams") {
     const counts = {};
     let neutral = 0;
-    for (let i = 0; i < STATE_COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       const o = st.owners[i];
       if (o === null) { neutral++; continue; }
       const p = st.players.find((x) => x.id === o);
@@ -70,17 +75,17 @@ export function checkWin(st) {
       counts[t] = (counts[t] || 0) + 1;
     }
     for (const t in counts) {
-      if (counts[t] === STATE_COUNT) { finish(st, { type: "team", team: Number(t) }); return; }
+      if (counts[t] === count) { finish(st, { type: "team", team: Number(t) }); return; }
     }
     return;
   }
   const counts = {};
-  for (let i = 0; i < STATE_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const o = st.owners[i];
     if (o !== null) counts[o] = (counts[o] || 0) + 1;
   }
   for (const p of st.players) {
-    if (counts[p.id] === STATE_COUNT) { finish(st, { type: "player", id: p.id }); return; }
+    if (counts[p.id] === count) { finish(st, { type: "player", id: p.id }); return; }
   }
 }
 

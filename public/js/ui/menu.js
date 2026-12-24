@@ -1,4 +1,5 @@
 import { THEMES, THEME_KEYS } from "/shared/themes.js";
+import { MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { req } from "../api.js";
 import { icon, brandMark } from "../icons.js";
 
@@ -49,6 +50,13 @@ export function renderMenu(app) {
           <input type="hidden" id="diff" value="normal">
         </div>
         <div class="setup-group">
+          <span class="setup-label">Map</span>
+          <div class="segmented" id="mapGroup" role="group" aria-label="Map">
+            ${MAP_KEYS.map((k, i) => `<button type="button" data-value="${k}" class="${i === 0 ? "active" : ""}">${mapLabel(k)}</button>`).join("")}
+          </div>
+          <input type="hidden" id="map" value="${MAP_KEYS[0]}">
+        </div>
+        <div class="setup-group">
           <span class="setup-label">Map theme</span>
           <div class="segmented" id="themeGroup" role="group" aria-label="Map theme">
             ${THEME_KEYS.map((k, i) => `<button type="button" data-value="${k}" class="${i === 0 ? "active" : ""}"><span class="sw-dot" style="--sw:${THEMES[k].bg}"></span>${THEMES[k].name}</button>`).join("")}
@@ -59,7 +67,7 @@ export function renderMenu(app) {
       <button id="solo" class="solo-cta">${icon("play", 16)} Play solo</button>
     </div>
 
-    <p class="menu-foot">50 states · one winner</p>
+    <p class="menu-foot">15 divisions · one winner</p>
   </div>`;
 
   const wireGroup = (groupId, inputId) => {
@@ -72,11 +80,13 @@ export function renderMenu(app) {
     });
   };
   wireGroup("diffGroup", "diff");
+  wireGroup("mapGroup", "map");
   wireGroup("themeGroup", "theme");
 
   const startSolo = () => sc.startSolo({
     theme: app.querySelector("#theme").value,
     difficulty: app.querySelector("#diff").value,
+    map: app.querySelector("#map").value,
   });
   app.querySelector("#soloTile").onclick = startSolo;
   app.querySelector("#solo").onclick = startSolo;

@@ -56,7 +56,7 @@ export function renderHistory(app) {
         <div class="metric"><b>${games}</b><span>Games</span></div>
         <div class="metric"><b>${wins}</b><span>Wins</span></div>
         <div class="metric"><b>${games ? Math.round((wins * 100) / games) : 0}%</b><span>Win rate</span></div>
-        <div class="metric"><b>${stats.captured || 0}</b><span>States taken</span></div>
+        <div class="metric"><b>${stats.captured || 0}</b><span>Divisions taken</span></div>
       </div>
       <div class="history-list" style="margin-top:14px">${rows}</div>`;
 

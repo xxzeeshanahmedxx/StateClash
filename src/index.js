@@ -85,13 +85,14 @@ export default {
         const mode = b.mode === "teams" ? "teams" : "ffa";
         const teamSize = [2, 3].includes(b.teamSize) ? b.teamSize : 2;
         const theme = ["classic", "desert", "arctic"].includes(b.theme) ? b.theme : "classic";
+        const map = ["heartland", "wilds", "isles"].includes(b.map) ? b.map : "heartland";
         const roomId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
         const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
         await env.DB.prepare("INSERT INTO rooms (code, room_id, created_at) VALUES (?, ?, ?)").bind(code, roomId, Date.now()).run();
         const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
         await stub.fetch("https://do/init", {
           method: "POST",
-          body: JSON.stringify({ roomId, code, mode, teamSize, theme, hostId: "u" + user.id, hostName: user.username }),
+          body: JSON.stringify({ roomId, code, mode, teamSize, theme, map, hostId: "u" + user.id, hostName: user.username }),
         });
         return json({ roomId, code });
       }

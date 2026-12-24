@@ -35,7 +35,7 @@ export class GameRoom {
     this.gs = {
       status: b.autostart ? "playing" : "lobby",
       mode: b.mode, teamSize: b.mode === "teams" ? (b.teamSize || 2) : 0,
-      theme: b.theme || "classic", label: b.label || (b.autostart ? "Quick Match" : "Custom Match"),
+      theme: b.theme || "classic", map: b.map || "heartland", label: b.label || (b.autostart ? "Quick Match" : "Custom Match"),
       code: b.code || "", hostId: b.hostId, players,
       owners: {}, troops: {}, stats: {},
       lastTick: Date.now(), startedAt: 0, endedAt: 0, winner: null,
@@ -48,7 +48,7 @@ export class GameRoom {
   }
 
   freshGame(players) {
-    const g = createGame({ players, theme: this.gs.theme, mode: this.gs.mode, label: this.gs.label });
+    const g = createGame({ players, theme: this.gs.theme, map: this.gs.map, mode: this.gs.mode, label: this.gs.label });
     g.code = this.gs.code;
     return g;
   }

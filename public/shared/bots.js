@@ -1,15 +1,16 @@
-import { NEIGHBORS, STATE_COUNT } from "./us-states.js";
+import { getMap } from "./maps.js";
 import { attack } from "./rules.js";
 
 // Returns one attack {from,to} for a bot, or null.
 export function botAct(st, botId, difficulty = "normal") {
   if (st.status !== "playing") return null;
   if (difficulty === "easy" && Math.random() < 0.6) return null;
+  const m = getMap(st.map);
   const options = [];
-  for (let from = 0; from < STATE_COUNT; from++) {
+  for (let from = 0; from < m.states.length; from++) {
     if (st.owners[from] !== botId || st.troops[from] <= 1) continue;
     const send = st.troops[from] - 1;
-    for (const to of NEIGHBORS[from]) {
+    for (const to of m.neighbors[from]) {
       if (st.owners[to] === botId) continue;
       const def = st.troops[to];
       const margin = send - def;
@@ -18,7 +19,7 @@ export function botAct(st, botId, difficulty = "normal") {
       } else if (difficulty === "normal") {
         if (margin >= 1) options.push({ from, to, score: margin + Math.random() });
       } else {
-        // hard: strongest attack, prefers capturing high-troop enemy states
+        // hard: strongest attack, prefers capturing high-troop enemy divisions
         if (margin >= 1) options.push({ from, to, score: margin * 2 + (st.owners[to] ? 2 : 0) + st.troops[to] * 0.2 });
       }
     }

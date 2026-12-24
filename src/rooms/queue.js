@@ -56,10 +56,12 @@ export class MatchQueue {
     const roomId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     const themes = ["classic", "desert", "arctic"];
     const theme = themes[Math.floor(Math.random() * themes.length)];
+    const maps = ["heartland", "wilds", "isles"];
+    const map = maps[Math.floor(Math.random() * maps.length)];
     const stub = this.env.GAME_ROOM.get(this.env.GAME_ROOM.idFromName(roomId));
     await stub.fetch("https://do/init", {
       method: "POST",
-      body: JSON.stringify({ roomId, mode: "ffa", theme, hostId: humans[0].id, players, autostart: true, label: "Quick Match" }),
+      body: JSON.stringify({ roomId, mode: "ffa", theme, map, hostId: humans[0].id, players, autostart: true, label: "Quick Match" }),
     });
     for (const g of group) {
       this.send(g.ws, { type: "matched", roomId });

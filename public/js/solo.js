@@ -1,10 +1,10 @@
 import { renderGameScreen } from "./render/map.js";
-import { NEIGHBORS } from "/shared/us-states.js";
+import { getMap } from "/shared/maps.js";
 import { createGame, income, attack, didWin } from "/shared/rules.js";
 import { botAct } from "/shared/bots.js";
 import { req } from "./api.js";
 
-export function startSolo(app, { theme, difficulty }) {
+export function startSolo(app, { theme, difficulty, map }) {
   const sc = window.sc;
   const myId = "me";
   const players = [
@@ -13,7 +13,7 @@ export function startSolo(app, { theme, difficulty }) {
     { id: "b2", name: "Bot Nova", bot: true, difficulty, team: null },
     { id: "b3", name: "Bot Ash", bot: true, difficulty, team: null },
   ];
-  const st = createGame({ players, theme, mode: "ffa", label: "Solo" });
+  const st = createGame({ players, theme, map, mode: "ffa", label: "Solo" });
   let selected = null, note = "", saved = false, tickN = 0, timer = null;
 
   const stop = () => { if (timer) clearInterval(timer); timer = null; };
@@ -28,7 +28,7 @@ export function startSolo(app, { theme, difficulty }) {
       await req("/history", {
         method: "POST",
         body: {
-          mode: "Solo", theme, result: didWin(st, myId) ? "win" : "loss",
+          mode: "Solo", theme, map: st.map, result: didWin(st, myId) ? "win" : "loss",
           captured: s.captured, lost: s.lost, duration: (st.endedAt || Date.now()) - st.startedAt,
         },
       });
@@ -44,9 +44,9 @@ export function startSolo(app, { theme, difficulty }) {
     app.querySelector("#btnMenu")?.addEventListener("click", leave);
     app.querySelector("#btnAgain")?.addEventListener("click", () => {
       stop(); sc.cleanup = null;
-      startSolo(app, { theme, difficulty });
+      startSolo(app, { theme, difficulty, map });
     });
-    app.querySelectorAll(".tile").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
+    app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
   function pick(i) {
@@ -55,12 +55,12 @@ export function startSolo(app, { theme, difficulty }) {
     if (selected === null) {
       if (st.owners[i] === myId) {
         if (st.troops[i] > 1) selected = i; else note = "Need 2+ troops";
-      } else note = "Select your state first";
+      } else note = "Select your division first";
     } else if (i === selected) {
       selected = null;
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
-    } else if (NEIGHBORS[selected].includes(i)) {
+    } else if (getMap(st.map).neighbors[selected].includes(i)) {
       const res = attack(st, myId, selected, i);
       if (!res.ok) note = res.error;
       else { selected = null; if (st.status === "ended") save(); }

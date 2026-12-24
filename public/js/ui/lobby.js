@@ -1,6 +1,6 @@
 import { req, wsUrl } from "../api.js";
 import { renderGameScreen } from "../render/map.js";
-import { NEIGHBORS } from "/shared/us-states.js";
+import { getMap, MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { THEMES, THEME_KEYS, PLAYER_COLORS } from "/shared/themes.js";
 import { icon } from "../icons.js";
 
@@ -37,6 +37,13 @@ export function renderCustom(app) {
             <button type="button" data-value="3">3 per team</button>
           </div>
           <input type="hidden" id="teamSize" value="2">
+        </div>
+        <div class="field">
+          <span class="setup-label">Map</span>
+          <div class="segmented wide" id="mapGroup" role="group" aria-label="Map">
+            ${MAP_KEYS.map((k, i) => `<button type="button" data-value="${k}" class="${i === 0 ? "active" : ""}">${mapLabel(k)}</button>`).join("")}
+          </div>
+          <input type="hidden" id="map" value="${MAP_KEYS[0]}">
         </div>
         <div class="field">
           <span class="setup-label">Map theme</span>
@@ -80,6 +87,7 @@ export function renderCustom(app) {
     app.querySelector("#tsWrap").hidden = value !== "teams";
   });
   wireGroup("tsGroup", "teamSize");
+  wireGroup("mapGroup", "map");
   wireGroup("themeGroup", "theme");
 
   app.querySelector("#create").onclick = async () => {
@@ -92,6 +100,7 @@ export function renderCustom(app) {
           mode: app.querySelector("#mode").value,
           teamSize: Number(app.querySelector("#teamSize").value),
           theme: app.querySelector("#theme").value,
+          map: app.querySelector("#map").value,
         },
       });
       connectRoom(app, d.roomId, { code: d.code });
@@ -164,8 +173,7 @@ export function connectRoom(app, roomId, opts = {}) {
   function drawLobby() {
     const isHost = st.hostId === myId;
     const isTeams = st.mode === "teams";
-    const themeName = (THEMES[st.theme] || { name: "" }).name;
-    const capacity = isTeams ? Math.max(2, (st.teamSize || 2) * 2) : 6;
+        const capacity = isTeams ? Math.max(2, (st.teamSize || 2) * 2) : 6;
 
     const slots = st.players.map((p, idx) => {
       const color = isTeams && p.team !== null && p.team !== undefined
@@ -190,7 +198,7 @@ export function connectRoom(app, roomId, opts = {}) {
       <div class="sub-top">
         <button class="icon-btn" id="leave">${icon("arrow-left", 18)}<span>Leave</span></button>
         <div class="sub-title">${esc(st.label || (isTeams ? "Custom Team Up" : "Custom FFA"))}</div>
-        <span class="chip">${icon("flag", 13)} ${esc(themeName)}</span>
+        <span class="chip">${icon("flag", 13)} ${esc(mapLabel(st.map))}</span>
       </div>
       <div class="lobby-card">
         ${st.code ? `<div class="room-code">
@@ -237,12 +245,12 @@ export function connectRoom(app, roomId, opts = {}) {
     if (selected === null) {
       if (st.owners[i] === myId) {
         if (st.troops[i] > 1) selected = i; else note = "Need 2+ troops";
-      } else note = "Select your state first";
+      } else note = "Select your division first";
     } else if (i === selected) {
       selected = null;
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
-    } else if (NEIGHBORS[selected].includes(i)) {
+    } else if (getMap(st.map).neighbors[selected].includes(i)) {
       ws.send(JSON.stringify({ type: "attack", from: selected, to: i }));
       selected = null;
     } else note = "Not adjacent";
@@ -256,7 +264,7 @@ export function connectRoom(app, roomId, opts = {}) {
     });
     app.querySelector("#btnLeave").onclick = leave;
     app.querySelector("#btnMenu")?.addEventListener("click", leave);
-    app.querySelectorAll(".tile").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
+    app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
   ws = new WebSocket(wsUrl("/api/ws/room/" + roomId));
