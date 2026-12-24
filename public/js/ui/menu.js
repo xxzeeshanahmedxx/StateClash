@@ -1,19 +1,11 @@
-import { req } from "../api.js";
 import { icon, brandMark } from "../icons.js";
-
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function renderMenu(app) {
   const sc = window.sc;
-  const initial = (sc.user.username || "?").slice(0, 1).toUpperCase();
 
   app.innerHTML = `<div class="menu">
     <header class="menu-top">
-      <div class="top-actions">
-        <span class="userchip"><span class="avatar">${esc(initial)}</span><span class="name">${esc(sc.user.username)}</span></span>
-        <button id="history" class="icon-btn square" title="Career" aria-label="Career">${icon("trophy", 18)}</button>
-        <button id="signout" class="icon-btn square" title="Sign out" aria-label="Sign out">${icon("log-out", 18)}</button>
-      </div>
+      <button id="settings" class="icon-btn square" title="Settings" aria-label="Settings">${icon("settings", 18)}</button>
     </header>
 
     <div class="menu-center">
@@ -42,13 +34,8 @@ export function renderMenu(app) {
     </div>
   </div>`;
 
+  app.querySelector("#settings").onclick = () => sc.showSettings();
   app.querySelector("#soloTile").onclick = () => sc.showSoloSetup();
   app.querySelector("#quick").onclick = () => sc.startQueue();
   app.querySelector("#custom").onclick = () => sc.showCustom();
-  app.querySelector("#history").onclick = () => sc.showHistory();
-  app.querySelector("#signout").onclick = async () => {
-    try { await req("/logout", { method: "POST" }); } catch {}
-    sc.user = null;
-    sc.showAuth();
-  };
 }

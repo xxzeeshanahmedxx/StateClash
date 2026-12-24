@@ -1,5 +1,5 @@
 import { MAP_KEYS, mapLabel } from "/shared/maps.js";
-import { THEMES, THEME_KEYS } from "/shared/themes.js";
+import { THEMES, THEME_KEYS, themeColors } from "/shared/themes.js";
 import { icon } from "../icons.js";
 
 export function renderSoloSetup(app) {
@@ -35,7 +35,7 @@ export function renderSoloSetup(app) {
       <div class="field">
         <span class="setup-label">Map theme</span>
         <div class="theme-picker" id="themeGroup" role="group" aria-label="Map theme">
-          ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${THEMES[k].bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
+          ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${themeColors(k).bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
         </div>
         <input type="hidden" id="theme" value="${THEME_KEYS[0]}">
       </div>

@@ -1,5 +1,5 @@
 import { getMap, mapLabel } from "/shared/maps.js";
-import { PLAYER_COLORS, THEMES } from "/shared/themes.js";
+import { PLAYER_COLORS, THEMES, themeColors } from "/shared/themes.js";
 import { didWin } from "/shared/rules.js";
 import { icon } from "../icons.js";
 
@@ -58,7 +58,8 @@ export function renderGameScreen(root, st, view) {
 function patchGameScreen(game, st, view, map) {
   const { myId, selected } = view;
   const me = st.players.find((p) => p.id === myId);
-  const theme = THEMES[st.theme] || THEMES.classic;
+  const theme = themeColors(st.theme);
+  const themeName = (THEMES[st.theme] || THEMES.classic).name;
   const states = map.states;
   const neighbors = map.neighbors;
 
@@ -71,7 +72,7 @@ function patchGameScreen(game, st, view, map) {
   if (title.textContent !== titleText) title.textContent = titleText;
 
   const meta = game.querySelector(".hud-meta");
-  const metaHtml = `<span class="theme-dot" style="background:${theme.tile}"></span>${esc(mapLabel(st.map))} &middot; ${esc(theme.name)}`;
+  const metaHtml = `<span class="theme-dot" style="background:${theme.tile}"></span>${esc(mapLabel(st.map))} &middot; ${esc(themeName)}`;
   if (meta._h !== metaHtml) { meta.innerHTML = metaHtml; meta._h = metaHtml; }
 
   const who = game.querySelector(".who");
@@ -126,7 +127,8 @@ function patchGameScreen(game, st, view, map) {
 function mountGameScreen(root, st, view, map, playersKey) {
   const { myId, selected } = view;
   const me = st.players.find((p) => p.id === myId);
-  const theme = THEMES[st.theme] || THEMES.classic;
+  const theme = themeColors(st.theme);
+  const themeName = (THEMES[st.theme] || THEMES.classic).name;
   const states = map.states;
   const neighbors = map.neighbors;
 
@@ -158,7 +160,7 @@ function mountGameScreen(root, st, view, map, playersKey) {
       <button class="icon-btn hud-back" id="btnLeave" title="Back to menu" aria-label="Back to menu">${icon("arrow-left", 18)}</button>
       <div class="hud-title">
         <div class="gtitle">${esc(view.title || st.label || "StateClash")}</div>
-        <div class="hud-meta"><span class="theme-dot" style="background:${theme.tile}"></span>${esc(mapLabel(st.map))} &middot; ${esc(theme.name)}</div>
+        <div class="hud-meta"><span class="theme-dot" style="background:${theme.tile}"></span>${esc(mapLabel(st.map))} &middot; ${esc(themeName)}</div>
       </div>
       <div class="who" style="--c:${me ? colorFor(st, me.id) : "var(--muted)"}">
         <span class="who-dot"></span><span>${me ? esc(me.name) : ""}</span>

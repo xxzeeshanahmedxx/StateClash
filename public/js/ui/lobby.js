@@ -1,7 +1,7 @@
 import { req, wsUrl } from "../api.js";
 import { renderGameScreen } from "../render/map.js";
 import { getMap, MAP_KEYS, mapLabel } from "/shared/maps.js";
-import { THEMES, THEME_KEYS, PLAYER_COLORS } from "/shared/themes.js";
+import { THEMES, THEME_KEYS, PLAYER_COLORS, themeColors } from "/shared/themes.js";
 import { icon } from "../icons.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -48,7 +48,7 @@ export function renderCustom(app) {
         <div class="field">
           <span class="setup-label">Map theme</span>
           <div class="theme-picker" id="themeGroup" role="group" aria-label="Map theme">
-            ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${THEMES[k].bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
+            ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${themeColors(k).bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
           </div>
           <input type="hidden" id="theme" value="${THEME_KEYS[0]}">
         </div>
