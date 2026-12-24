@@ -260,16 +260,6 @@
 }
 .solo-cta { width: 100%; min-height: 52px; font-size: 19px; border-radius: 16px; }
 .solo-card .solo-cta { margin-top: 16px; }
-.menu-foot {
-  margin-top: auto;
-  text-align: center;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  opacity: .7;
-}
 
 /* =========================================================
    Shared sub-pages

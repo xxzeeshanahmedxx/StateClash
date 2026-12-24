@@ -40,8 +40,6 @@ export function renderMenu(app) {
       </button>
     </div>
     </div>
-
-    <p class="menu-foot">15 divisions · one winner</p>
   </div>`;
 
   app.querySelector("#soloTile").onclick = () => sc.showSoloSetup();
