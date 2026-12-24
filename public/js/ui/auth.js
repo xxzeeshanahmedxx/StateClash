@@ -9,7 +9,7 @@ export function renderAuth(app) {
     const submitLabel = isLogin ? "Sign in" : "Create account";
     app.innerHTML = `<div class="auth-screen">
       <div class="title-block">
-        <div class="logo">${brandMark(46)}<span class="logo-text">State<span>Clash</span></span></div>
+        <div class="logo">${brandMark(62)}<span class="logo-text">State<span>Clash</span></span></div>
         <p class="tagline">Claim the whole map</p>
       </div>
       <section class="auth-card">
