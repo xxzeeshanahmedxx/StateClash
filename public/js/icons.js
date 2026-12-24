@@ -25,7 +25,17 @@ export function icon(name, size = 20, cls = "") {
   return `<svg class="${klass}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
+const SWORDS =
+  '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>' +
+  '<line x1="13" y1="19" x2="19" y2="13"/>' +
+  '<line x1="16" y1="16" x2="20" y2="20"/>' +
+  '<line x1="19" y1="21" x2="21" y2="19"/>' +
+  '<polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/>' +
+  '<line x1="5" y1="14" x2="9" y2="18"/>' +
+  '<line x1="7" y1="17" x2="4" y2="20"/>' +
+  '<line x1="3" y1="19" x2="5" y2="21"/>';
+
 export function brandMark(size = 34) {
-  const star = Math.round(size * 0.56);
-  return `<span class="brand-mark" style="width:${size}px;height:${size}px" aria-hidden="true"><svg width="${star}" height="${star}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.1l-5.9 3.1 1.2-6.5L2.5 9.1l6.6-.9L12 2.2z"/></svg></span>`;
+  const mark = Math.round(size * 0.68);
+  return `<span class="brand-mark" style="width:${size}px;height:${size}px" aria-hidden="true"><svg width="${mark}" height="${mark}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${SWORDS}</svg></span>`;
 }
