@@ -4,12 +4,12 @@
 import * as THREE from "../../vendor/three.module.min.js";
 
 const PALETTES = {
-  "classic:red": { deep: 0x2b86b4, shallow: 0x8fd4e8, fog: 0xcfeaf5, sky: "linear-gradient(180deg,#6fc0e6 0%,#aee0f2 48%,#e9f7fb 100%)", landTint: "#8a7a52", tintAmt: 0.1, neutral: "#77836f", tokenTint: "#3c4a26", tokenAmt: 0.24, sun: 0xfff1d2, hemiSky: 0xdff2ff, hemiGround: 0x55704a },
-  "classic:blue": { deep: 0x1f5c9e, shallow: 0x7fb9e6, fog: 0xc6ddf6, sky: "linear-gradient(180deg,#3f6aa8 0%,#86b4e0 48%,#d8e9fb 100%)", landTint: "#4f6488", tintAmt: 0.12, neutral: "#5c6a7d", tokenTint: "#2b3a55", tokenAmt: 0.24, sun: 0xfff7e8, hemiSky: 0xe3f0ff, hemiGround: 0x364a68 },
-  "desert:red": { deep: 0x2a8f96, shallow: 0x9fd8c8, fog: 0xf2dcb8, sky: "linear-gradient(180deg,#e9a95e 0%,#f3cd96 46%,#fbeed7 100%)", landTint: "#a67c52", tintAmt: 0.14, neutral: "#a08a63", tokenTint: "#4a3520", tokenAmt: 0.22, sun: 0xffe0b0, hemiSky: 0xfff0d8, hemiGround: 0x7a5a3a },
-  "desert:blue": { deep: 0x2a7f96, shallow: 0x9fd0d8, fog: 0xead8bc, sky: "linear-gradient(180deg,#d99a5e 0%,#eec59a 46%,#f8ead8 100%)", landTint: "#8f6f58", tintAmt: 0.14, neutral: "#8e8070", tokenTint: "#40342a", tokenAmt: 0.22, sun: 0xffe8c4, hemiSky: 0xfff0e0, hemiGround: 0x705840 },
-  "arctic:red": { deep: 0x2c5f8f, shallow: 0xbfe4f5, fog: 0xe3f0f9, sky: "linear-gradient(180deg,#7fb4d6 0%,#c3e0f0 48%,#eff8fc 100%)", landTint: "#b8c8d8", tintAmt: 0.24, neutral: "#9fb6c8", tokenTint: "#4a6076", tokenAmt: 0.22, sun: 0xffffff, hemiSky: 0xf2fbff, hemiGround: 0x6f8ca3 },
-  "arctic:blue": { deep: 0x28558a, shallow: 0xb6daf0, fog: 0xdce9f6, sky: "linear-gradient(180deg,#5f8fc0 0%,#a9cde8 48%,#e6f2fb 100%)", landTint: "#9fb8d4", tintAmt: 0.26, neutral: "#8ea6bd", tokenTint: "#3e5570", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98 },
+  "classic:red": { landTint: "#8a7a52", tintAmt: 0.1, neutral: "#77836f", tokenTint: "#3c4a26", tokenAmt: 0.24, sun: 0xfff1d2, hemiSky: 0xdff2ff, hemiGround: 0x55704a, shadow: 0.5 },
+  "classic:blue": { landTint: "#4f6488", tintAmt: 0.12, neutral: "#5c6a7d", tokenTint: "#2b3a55", tokenAmt: 0.24, sun: 0xfff7e8, hemiSky: 0xe3f0ff, hemiGround: 0x364a68, shadow: 0.55 },
+  "desert:red": { landTint: "#a67c52", tintAmt: 0.14, neutral: "#a08a63", tokenTint: "#4a3520", tokenAmt: 0.22, sun: 0xffe0b0, hemiSky: 0xfff0d8, hemiGround: 0x7a5a3a, shadow: 0.5 },
+  "desert:blue": { landTint: "#8f6f58", tintAmt: 0.14, neutral: "#8e8070", tokenTint: "#40342a", tokenAmt: 0.22, sun: 0xffe8c4, hemiSky: 0xfff0e0, hemiGround: 0x705840, shadow: 0.55 },
+  "arctic:red": { landTint: "#b8c8d8", tintAmt: 0.24, neutral: "#9fb6c8", tokenTint: "#4a6076", tokenAmt: 0.22, sun: 0xffffff, hemiSky: 0xf2fbff, hemiGround: 0x6f8ca3, shadow: 0.48 },
+  "arctic:blue": { landTint: "#9fb8d4", tintAmt: 0.26, neutral: "#8ea6bd", tokenTint: "#3e5570", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.55 },
 };
 
 function polyShape(d, gap, w, h) {
@@ -59,7 +59,6 @@ export function createScene(host, opts = {}) {
   host.prepend(canvas);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(pal.fog, 2000, 4300);
   // Straight-down orthographic camera: the board reads like a top-down table,
   // and its depth comes from the long shadows thrown by a low sun.
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3000);
@@ -79,23 +78,16 @@ export function createScene(host, opts = {}) {
   sun.shadow.normalBias = 0.5;
   scene.add(sun);
 
-  // Sea: lighter shallow bed under a deeper moving surface.
-  const shallow = new THREE.Mesh(
+  // The app's own theme background is the table: an invisible shadow-catcher
+  // plane lets the sun paint long shadows straight onto it.
+  const catcher = new THREE.Mesh(
     new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: pal.shallow, roughness: 0.45, metalness: 0.05 })
+    new THREE.ShadowMaterial({ opacity: pal.shadow, depthWrite: false })
   );
-  shallow.rotation.x = -Math.PI / 2;
-  shallow.position.y = -6;
-  shallow.receiveShadow = true;
-  scene.add(shallow);
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(1800, 1800),
-    new THREE.MeshStandardMaterial({ color: pal.deep, roughness: 0.22, metalness: 0.2, transparent: true, opacity: 0.93 })
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -4;
-  water.receiveShadow = true;
-  scene.add(water);
+  catcher.rotation.x = -Math.PI / 2;
+  catcher.position.y = 0.2;
+  catcher.receiveShadow = true;
+  scene.add(catcher);
 
   const landTint = new THREE.Color(pal.landTint);
   const tokenTint = new THREE.Color(pal.tokenTint);
@@ -108,7 +100,7 @@ export function createScene(host, opts = {}) {
   const tiles = [];
   const now0 = performance.now();
   map.states.forEach((s, i) => {
-    const { sh, cx, cz } = polyShape(s.d, 0.955, map.w, map.h);
+    const { sh, cx, cz } = polyShape(s.d, 0.985, map.w, map.h);
     const depth = 10 + ((i * 7 + 3) % 5) * 7;
     const bevel = 3;
     const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: 2, bevelSegments: 2 });
@@ -152,17 +144,16 @@ export function createScene(host, opts = {}) {
   let disposed = false, hovered = -1, raf = 0, ro = null, badgeEls = [], badgeOrig = [];
   const proj = new THREE.Vector3();
 
+  let ready = false;
   function resize() {
     const w = host.clientWidth, h = host.clientHeight;
     if (w < 2 || h < 2) return;
     renderer.setSize(w, h, false);
-    const aspect = w / h;
-    const halfW = map.w / 2 + 4;
-    const halfH = map.h / 2 + 6;
-    const wide = halfW > halfH * aspect;
-    const vw = wide ? halfW : halfH * aspect;
-    const vh = wide ? halfW / aspect : halfH;
-    camera.left = -vw; camera.right = vw; camera.top = vh; camera.bottom = -vh;
+    // Stretch the board to the frame, exactly like the SVG board's
+    // preserveAspectRatio="none": no sea or sky margin ever shows.
+    const halfW = map.w / 2 + 2;
+    const halfH = map.h / 2 + 3;
+    camera.left = -halfW; camera.right = halfW; camera.top = halfH; camera.bottom = -halfH;
     camera.updateProjectionMatrix();
   }
 
@@ -250,8 +241,6 @@ export function createScene(host, opts = {}) {
       tl.token.position.y = tl.topY + 9.5 + Math.sin(t * 1.6 + tl.i * 0.9) * 1.1 + hopArc * 5;
       tl.token.rotation.z = Math.sin(t * 1.1 + tl.i) * 0.03;
     }
-    water.position.y = -4 + Math.sin(t * 0.8) * 0.7;
-
     for (let r = rings.length - 1; r >= 0; r--) {
       const rg = rings[r];
       rg.t += dt / 0.68;
@@ -282,6 +271,10 @@ export function createScene(host, opts = {}) {
       el.style.left = ((proj.x * 0.5 + 0.5) * 100).toFixed(2) + "%";
       el.style.top = ((-proj.y * 0.5 + 0.5) * 100).toFixed(2) + "%";
     }
+    if (!ready) {
+      ready = true;
+      try { handle.onReady?.(); } catch {}
+    }
   }
 
   function bindBadges(els) {
@@ -291,7 +284,7 @@ export function createScene(host, opts = {}) {
 
   const handle = {
     dead: false,
-    sky: pal.sky,
+    onReady: null,
     update,
     bindBadges,
     hover(i) { hovered = i === null || i === undefined ? -1 : i; },
@@ -329,7 +322,6 @@ export function createScene(host, opts = {}) {
     canvas.remove();
     host.classList.remove("map3d");
     host.parentElement?.classList.remove("mapwrap3d");
-    host.style.background = "";
   }
   function onLost(e) { e.preventDefault(); dispose(); }
 

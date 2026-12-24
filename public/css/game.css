@@ -132,8 +132,9 @@
   background-size: auto, 160px 160px;
   mix-blend-mode: soft-light;
 }
-.map3d { background: #8fd4e8; }
+.map3d { background: transparent; }
 .map3d .map-svg { z-index: 1; opacity: 0; }
+.map-loading .map-svg, .map-loading .map-badges { opacity: 0; visibility: hidden; }
 .map-canvas {
   position: absolute;
   inset: 0;

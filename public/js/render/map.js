@@ -11,6 +11,13 @@ function loadScene3d() {
 function reduceMotion() {
   try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
 }
+function can3d() {
+  if (reduceMotion()) return false;
+  try {
+    const c = document.createElement("canvas");
+    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch { return false; }
+}
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initialOf = (name) => (String(name || "?").trim().slice(0, 1).toUpperCase() || "?");
@@ -233,7 +240,6 @@ function mountGameScreen(root, st, view, map, playersKey) {
   if (prev && prev._timer) clearInterval(prev._timer);
   if (prev && prev._scene) { try { prev._scene.dispose(); } catch {} }
 
-  const reducedMotion = reduceMotion();
   const lanes = (map.lanes || []).map(([a, b]) => {
     const p1 = states[a], p2 = states[b];
     return `<line class="lane" x1="${(p1.x * map.w / 100).toFixed(1)}" y1="${(p1.y * map.h / 100).toFixed(1)}" x2="${(p2.x * map.w / 100).toFixed(1)}" y2="${(p2.y * map.h / 100).toFixed(1)}"></line>`;
@@ -321,7 +327,12 @@ function mountGameScreen(root, st, view, map, playersKey) {
       strike: view.strike ?? null,
       events: { captures: [], hits: [], pluses: [] },
     };
-    if (!reducedMotion) attach3d(game, map, st.theme);
+    if (can3d()) {
+      // Hide the SVG board before the first paint so it never flashes while
+      // Three.js loads; the theme background shows until the 3D board is ready.
+      game.querySelector(".map")?.classList.add("map-loading");
+      attach3d(game, map, st.theme);
+    }
   } catch {}
 }
 
@@ -329,7 +340,8 @@ function attach3d(game, map, themeKey) {
   const host = game.querySelector(".map");
   if (!host) return;
   loadScene3d().then((mod) => {
-    if (!mod || !game.isConnected || game._scene) return;
+    if (!mod) { host.classList.remove("map-loading"); return; }
+    if (!game.isConnected || game._scene) return;
     let handle = null;
     try {
       const cs = getComputedStyle(document.documentElement);
@@ -341,12 +353,12 @@ function attach3d(game, map, themeKey) {
         danger: "#ff4a40",
       });
     } catch { handle = null; }
-    if (!handle) return;
+    if (!handle) { host.classList.remove("map-loading"); return; }
     if (!game.isConnected) { handle.dispose(); return; }
     game._scene = handle;
     host.classList.add("map3d");
     host.parentElement?.classList.add("mapwrap3d");
-    host.style.background = handle.sky;
+    handle.onReady = () => host.classList.remove("map-loading");
     handle.bindBadges([...host.querySelectorAll(".tile-badge")]);
     let canHover = false;
     try { canHover = matchMedia("(hover: hover)").matches; } catch {}
