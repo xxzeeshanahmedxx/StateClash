@@ -3,6 +3,15 @@ import { PLAYER_COLORS, THEMES, themeColors } from "/shared/themes.js";
 import { didWin, INCOME_MS } from "/shared/rules.js";
 import { icon } from "../icons.js";
 
+let scene3dPromise = null;
+function loadScene3d() {
+  if (!scene3dPromise) scene3dPromise = import("./scene3d.js").catch(() => null);
+  return scene3dPromise;
+}
+function reduceMotion() {
+  try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+}
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initialOf = (name) => (String(name || "?").trim().slice(0, 1).toUpperCase() || "?");
 const incomeLeft = (st) => Math.max(0, Math.ceil((st.lastTick + INCOME_MS - Date.now()) / 1000));
@@ -164,6 +173,10 @@ function patchGameScreen(game, st, view, map) {
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
 
   const stats = playerStats(st, states.length);
+  const events = { captures: [], hits: [], pluses: [] };
+  const targets = [];
+  const colors = [];
+
   const legend = game.querySelector(".legend");
   const lHtml = legendHtml(st, stats, myId);
   if (legend._h !== lHtml) { legend.innerHTML = lHtml; legend._h = lHtml; }
@@ -181,12 +194,14 @@ function patchGameScreen(game, st, view, map) {
 
     if (p._c !== color) { p.style.setProperty("--c", color); p._c = color; }
     const isNeutral = owner === null || owner === undefined;
+    colors.push(isNeutral ? null : color);
     if (p._n !== isNeutral) {
       p.classList.toggle("neutral", isNeutral);
       fx.setAttribute("fill", isNeutral ? "url(#tHatch)" : "url(#tShade)");
       p._n = isNeutral;
     }
     const isTarget = selected !== null && selected !== undefined && neighbors[selected].includes(i) && owner !== myId;
+    targets.push(isTarget);
     const flags = [["sel", i === selected], ["target", isTarget], ["strike", i === view.strike]];
     for (const [name, want] of flags) if (p.classList.contains(name) !== want) p.classList.toggle(name, want);
     const label = `Division ${i + 1}, ${troops} troops`;
@@ -196,15 +211,18 @@ function patchGameScreen(game, st, view, map) {
     if (prevOwn !== undefined) {
       if (prevOwn !== owner) {
         if (!isNeutral) {
-          ringBurst(layer, states[i].x, states[i].y, color);
+          if (game._scene && !game._scene.dead) events.captures.push(i);
+          else ringBurst(layer, states[i].x, states[i].y, color);
           oneShot(p, "captured");
         }
-        if (prevOwn === myId && owner !== myId) oneShot(p, "hit");
+        if (prevOwn === myId && owner !== myId) { oneShot(p, "hit"); events.hits.push(i); }
       } else if (troops < prevTroops && owner === myId && i !== view.lastFrom) {
         // Lost troops without losing the region: it was attacked and held (my own attack origins are skipped).
         oneShot(p, "hit");
+        events.hits.push(i);
       } else if (troops > prevTroops && !isNeutral) {
         floatPlus(b);
+        events.pluses.push(i);
       }
     }
     p._own = owner;
@@ -241,6 +259,14 @@ function patchGameScreen(game, st, view, map) {
   } else if (overlay) {
     overlay.remove();
   }
+
+  const snap = {
+    owners: states.map((_, i) => st.owners[i]),
+    troops: states.map((_, i) => st.troops[i]),
+    colors, targets, selected: selected ?? null, strike: view.strike ?? null, events,
+  };
+  game._snap = snap;
+  if (game._scene && !game._scene.dead) { try { game._scene.update(snap); } catch {} }
 }
 
 function mountGameScreen(root, st, view, map, playersKey) {
@@ -253,7 +279,9 @@ function mountGameScreen(root, st, view, map, playersKey) {
   const stats = playerStats(st, states.length);
   const prev = root.querySelector(":scope > .game");
   if (prev && prev._timer) clearInterval(prev._timer);
+  if (prev && prev._scene) { try { prev._scene.dispose(); } catch {} }
 
+  const reducedMotion = reduceMotion();
   const lanes = (map.lanes || []).map(([a, b]) => {
     const p1 = states[a], p2 = states[b];
     return `<line class="lane" x1="${(p1.x * map.w / 100).toFixed(1)}" y1="${(p1.y * map.h / 100).toFixed(1)}" x2="${(p2.x * map.w / 100).toFixed(1)}" y2="${(p2.y * map.h / 100).toFixed(1)}"></line>`;
@@ -330,4 +358,58 @@ function mountGameScreen(root, st, view, map, playersKey) {
     if (!game.isConnected) { clearInterval(game._timer); return; }
     syncIncome(game);
   }, 250);
+
+  try {
+    const stateCount = states.length;
+    const snapColors = [];
+    for (let i = 0; i < stateCount; i++) {
+      const o = st.owners[i];
+      snapColors.push(o === null || o === undefined ? null : colorFor(st, o));
+    }
+    game._snap = {
+      owners: states.map((_, i) => st.owners[i]),
+      troops: states.map((_, i) => st.troops[i]),
+      colors: snapColors,
+      targets: states.map((_, i) => selected !== null && selected !== undefined && neighbors[selected].includes(i) && st.owners[i] !== myId),
+      selected: selected ?? null,
+      strike: view.strike ?? null,
+      events: { captures: [], hits: [], pluses: [] },
+    };
+    attach3d(game, map, st.theme);
+  } catch {}
+}
+
+function attach3d(game, map, themeKey) {
+  const host = game.querySelector(".map");
+  if (!host) return;
+  loadScene3d().then((mod) => {
+    if (!mod || !game.isConnected || game._scene) return;
+    let handle = null;
+    try {
+      const cs = getComputedStyle(document.documentElement);
+      handle = mod.createScene(host, {
+        map, themeKey,
+        appearance: document.documentElement.dataset.appearance === "blue" ? "blue" : "red",
+        accent: cs.getPropertyValue("--accent").trim() || "#ffc93c",
+        accentStrong: cs.getPropertyValue("--accent-strong").trim() || "#ffe08a",
+        danger: "#ff4a40",
+      });
+    } catch { handle = null; }
+    if (!handle) return;
+    if (!game.isConnected) { handle.dispose(); return; }
+    game._scene = handle;
+    host.classList.add("map3d");
+    host.style.background = handle.sky;
+    handle.bindBadges([...host.querySelectorAll(".tile-badge")]);
+    let canHover = false;
+    try { canHover = matchMedia("(hover: hover)").matches; } catch {}
+    if (canHover) {
+      host.querySelectorAll(".tile").forEach((p) => {
+        const i = Number(p.dataset.i);
+        p.addEventListener("pointerenter", () => handle.hover(i));
+        p.addEventListener("pointerleave", () => handle.hover(null));
+      });
+    }
+    if (game._snap) handle.update(game._snap);
+  });
 }
