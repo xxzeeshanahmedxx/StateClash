@@ -34,6 +34,172 @@ function polyShape(d, gap, w, h) {
   return { sh, cx: cx - w / 2, cz: cy - h / 2 };
 }
 
+// Procedural surface textures so tiles read like a tactile board game table
+// instead of flat colour blocks. One small tileable canvas per map theme.
+function makeTileTexture(themeKey) {
+  const size = 256;
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d");
+  if (!g) return null;
+  let seed = themeKey === "desert" ? 9127 : themeKey === "arctic" ? 4421 : 1337;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const wrap = (x, y, fn) => {
+    for (let dx = -size; dx <= size; dx += size) {
+      for (let dy = -size; dy <= size; dy += size) {
+        const px = x + dx, py = y + dy;
+        if (px < -40 || px > size + 40 || py < -40 || py > size + 40) continue;
+        fn(px, py);
+      }
+    }
+  };
+  const base = themeKey === "desert" ? "#efe5d2" : themeKey === "arctic" ? "#eaf1f7" : "#eae3d8";
+  g.fillStyle = base;
+  g.fillRect(0, 0, size, size);
+
+  // Soft mottled patches (aged surface / wear).
+  for (let i = 0; i < 34; i++) {
+    const x = rnd() * size, y = rnd() * size, r = 20 + rnd() * 62;
+    const light = rnd() > 0.5;
+    wrap(x, y, (px, py) => {
+      const gr = g.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, light ? "rgba(255,255,255,0.20)" : "rgba(60,36,18,0.18)");
+      gr.addColorStop(0.6, light ? "rgba(255,255,255,0.07)" : "rgba(60,36,18,0.06)");
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(px, py, r, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+
+  // Soft blotches of colour variation (dye unevenness).
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * size, y = rnd() * size, r = 34 + rnd() * 56;
+    const tone = themeKey === "arctic" ? (rnd() > 0.5 ? "rgba(190,225,250,0.16)" : "rgba(40,80,120,0.12)")
+      : themeKey === "desert" ? (rnd() > 0.5 ? "rgba(255,215,150,0.16)" : "rgba(130,80,35,0.13)")
+      : (rnd() > 0.5 ? "rgba(255,220,180,0.14)" : "rgba(90,30,20,0.12)");
+    wrap(x, y, (px, py) => {
+      const gr = g.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, tone);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(px, py, r, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+
+  if (themeKey === "desert") {
+    // Wind ripples in the sand.
+    g.lineCap = "round";
+    for (let k = 0; k < 22; k++) {
+      const y0 = (k + 0.5) * (size / 22) + (rnd() - 0.5) * 5;
+      const amp = 2.5 + rnd() * 3;
+      const ph = k * 1.7 + rnd() * 2;
+      // dark trough then light crest just below it
+      for (let pass = 0; pass < 2; pass++) {
+        g.lineWidth = pass ? 1.2 : 1.8;
+        g.strokeStyle = pass
+          ? `rgba(255,240,205,${0.14 + rnd() * 0.10})`
+          : `rgba(115,78,38,${0.12 + rnd() * 0.10})`;
+        g.beginPath();
+        const off = pass ? 2.2 : 0;
+        for (let x = 0; x <= size; x += 6) {
+          const y = y0 + off + Math.sin((x / size) * Math.PI * 2 * 2 + ph) * amp;
+          x ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        g.stroke();
+      }
+    }
+    // Scattered pebbles / grit.
+    for (let k = 0; k < 90; k++) {
+      const x = rnd() * size, y = rnd() * size, r = 0.6 + rnd() * 1.5;
+      g.fillStyle = rnd() > 0.5 ? `rgba(255,238,200,${0.2 + rnd() * 0.18})` : `rgba(110,76,40,${0.18 + rnd() * 0.16})`;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (themeKey === "arctic") {
+    // Frost cracks with bright rims.
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (let k = 0; k < 16; k++) {
+      let x = rnd() * size, y = rnd() * size;
+      const pts = [[x, y]];
+      let ang = rnd() * Math.PI * 2;
+      const steps = 3 + Math.floor(rnd() * 6);
+      for (let s = 0; s < steps; s++) {
+        ang += (rnd() - 0.5) * 1.2;
+        x += Math.cos(ang) * (9 + rnd() * 20);
+        y += Math.sin(ang) * (9 + rnd() * 20);
+        pts.push([x, y]);
+      }
+      const w = 0.9 + rnd() * 1.1;
+      for (let pass = 0; pass < 2; pass++) {
+        g.strokeStyle = pass ? `rgba(255,255,255,${0.18 + rnd() * 0.12})` : `rgba(55,95,135,${0.14 + rnd() * 0.12})`;
+        g.lineWidth = pass ? w * 1.5 : w;
+        g.beginPath();
+        pts.forEach(([px, py], idx) => {
+          const ox = pass ? 1.4 : 0, oy = pass ? 1.4 : 0;
+          idx ? g.lineTo(px + ox, py + oy) : g.moveTo(px + ox, py + oy);
+        });
+        g.stroke();
+      }
+    }
+    // Snow specks.
+    for (let k = 0; k < 120; k++) {
+      g.fillStyle = `rgba(255,255,255,${0.22 + rnd() * 0.25})`;
+      g.beginPath();
+      g.arc(rnd() * size, rnd() * size, 0.5 + rnd() * 1.1, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else {
+    // Woven cloth: linen grid threads plus loose fibres.
+    for (let k = 0; k < 64; k++) {
+      const horiz = k % 2 === 0;
+      const p = (k * (size / 64)) + (rnd() - 0.5) * 1.5;
+      const light = k % 4 < 2;
+      g.strokeStyle = light ? `rgba(255,245,230,${0.07 + rnd() * 0.06})` : `rgba(70,45,28,${0.07 + rnd() * 0.06})`;
+      g.lineWidth = 0.8 + rnd() * 0.7;
+      g.beginPath();
+      if (horiz) { g.moveTo(0, p); g.lineTo(size, p); }
+      else { g.moveTo(p, 0); g.lineTo(p, size); }
+      g.stroke();
+    }
+    for (let k = 0; k < 320; k++) {
+      const x = rnd() * size, y = rnd() * size, len = 5 + rnd() * 20, ang = rnd() * Math.PI;
+      const light = rnd() > 0.5;
+      g.strokeStyle = light ? `rgba(255,250,240,${0.10 + rnd() * 0.12})` : `rgba(60,38,22,${0.09 + rnd() * 0.10})`;
+      g.lineWidth = 0.7 + rnd() * 0.9;
+      const dx = Math.cos(ang) * len, dy = Math.sin(ang) * len;
+      wrap(x, y, (px, py) => {
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px + dx, py + dy);
+        g.stroke();
+      });
+    }
+  }
+
+  // Fine grain speckle.
+  const img = g.getImageData(0, 0, size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rnd() - 0.5) * 36;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+  }
+  g.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.repeat.set(0.0072, 0.0072);
+  return tex;
+}
+
 // Flat black ring hugging a tile edge, used as the selection outline.
 function outlineGeometry(d, gap, w, h) {
   const pts = [];
@@ -135,6 +301,10 @@ export function createScene(host, opts = {}) {
 
   // Tiles: one extruded slab per division, plateaus at varied heights.
   const tokenGeo = new THREE.CylinderGeometry(0, 10.5, 18, 6);
+  const tileTex = makeTileTexture(themeKey);
+  if (tileTex) {
+    try { tileTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch {}
+  }
   const tiles = [];
   const now0 = performance.now();
   map.states.forEach((s, i) => {
@@ -144,6 +314,11 @@ export function createScene(host, opts = {}) {
     const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: 2, bevelSegments: 2 });
     geo.rotateX(-Math.PI / 2);
     const mat = new THREE.MeshStandardMaterial({ color: neutral.clone(), roughness: 1, metalness: 0, flatShading: true });
+    if (tileTex) {
+      mat.map = tileTex;
+      mat.bumpMap = tileTex;
+      mat.bumpScale = 2.2;
+    }
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
