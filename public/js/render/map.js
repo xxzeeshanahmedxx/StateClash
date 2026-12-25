@@ -137,9 +137,10 @@ function patchGameScreen(game, st, view, map) {
   const whoColor = me ? colorFor(st, me.id) : "var(--muted)";
   if (who.style.getPropertyValue("--c") !== whoColor) who.style.setProperty("--c", whoColor);
   const whoDot = who.querySelector(".who-dot");
-  const whoName = who.querySelector(".who-name");
   const nameText = me ? me.name : "";
-  if (whoName.textContent !== nameText) whoName.textContent = nameText;
+  const whoLabel = me ? `Playing as ${nameText}` : "";
+  if (who.title !== nameText) who.title = nameText;
+  if (who.getAttribute("aria-label") !== whoLabel) who.setAttribute("aria-label", whoLabel);
   const ini = me ? initialOf(nameText) : "";
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
 
@@ -271,8 +272,8 @@ function mountGameScreen(root, st, view, map, playersKey) {
         <div class="gtitle">${esc(view.title || st.label || "StateClash")}</div>
         <div class="hud-meta"><span class="theme-dot" style="background:${theme.tile}"></span>${esc(mapLabel(st.map))} &middot; ${esc(themeName)}</div>
       </div>
-      <div class="who" style="--c:${me ? colorFor(st, me.id) : "var(--muted)"}">
-        <span class="who-dot">${esc(initial)}</span><span class="who-name">${me ? esc(me.name) : ""}</span>
+      <div class="who" style="--c:${me ? colorFor(st, me.id) : "var(--muted)"}" title="${esc(me ? me.name : "")}" aria-label="${esc(me ? `Playing as ${me.name}` : "")}">
+        <span class="who-dot">${esc(initial)}</span>
       </div>
     </header>
     <div class="mapwrap" style="background:${theme.bg}">
