@@ -28,6 +28,7 @@ export function startSolo(app, { theme, difficulty, map }) {
   async function save() {
     if (saved) return;
     saved = true;
+    if (sc.user?.guest) return;
     const s = st.stats[myId] || { captured: 0, lost: 0 };
     try {
       await req("/history", {

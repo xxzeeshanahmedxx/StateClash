@@ -49,5 +49,6 @@ applyAppearance(readAppearance());
 
 (async () => {
   try { sc.user = (await req("/me")).user; } catch {}
-  sc.user ? sc.showMenu() : sc.showAuth();
+  if (!sc.user) sc.user = { id: null, username: "Guest", guest: true };
+  sc.showMenu();
 })();

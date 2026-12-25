@@ -35,6 +35,6 @@ export function renderMenu(app) {
 
   app.querySelector("#settings").onclick = () => sc.showSettings();
   app.querySelector("#soloTile").onclick = () => sc.showSoloSetup();
-  app.querySelector("#quick").onclick = () => sc.startQueue();
-  app.querySelector("#custom").onclick = () => sc.showCustom();
+  app.querySelector("#quick").onclick = () => sc.user?.guest ? sc.showSettings() : sc.startQueue();
+  app.querySelector("#custom").onclick = () => sc.user?.guest ? sc.showSettings() : sc.showCustom();
 }
