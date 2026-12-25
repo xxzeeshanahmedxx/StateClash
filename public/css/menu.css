@@ -1,4 +1,4 @@
-/* =========================================================
+﻿/* =========================================================
    Title / sign in
    ========================================================= */
 .auth-screen {
@@ -747,3 +747,34 @@
 .avatar-lg { overflow: hidden; }
 .avatar-lg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 .avatar-lg:has(img) { background: #0b0b0f; }
+
+C:\Users\z
+
+/* ---------- Home menu additions ---------- */
+.home-card {
+  width: min(100%, 340px);
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--stroke);
+  background: linear-gradient(180deg, rgba(var(--panel-rgb), .88), rgba(var(--panel-deep-rgb), .96));
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.home-profile-main { display: flex; align-items: center; gap: 12px; }
+.home-avatar {
+  width: 42px; height: 42px; border-radius: 50%; overflow: hidden; flex: none;
+  display: grid; place-items: center; color: var(--accent-ink);
+  font-family: var(--font-display); font-size: 18px;
+  border: 1px solid #fff; box-shadow: 0 2px 0 var(--metal-lip);
+}
+.home-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.home-avatar.fallback { background: linear-gradient(160deg, var(--avatar-top), var(--avatar-bot)); }
+.home-profile-meta { flex: 1; min-width: 0; }
+.home-name { font-family: var(--font-display); font-size: 20px; color: var(--text); line-height: 1.05; }
+.home-sub { margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.home-small-btn { min-height: 36px; padding: 8px 14px; font-size: 13px; border-radius: 12px; }
+.home-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; max-width: 340px; }
+.home-pill {
+  padding: 8px 12px; border-radius: 999px; border: 1px solid var(--stroke);
+  background: rgba(var(--panel-deep-rgb), .7); color: var(--text-soft); font-size: 11px; font-weight: 700;
+}
