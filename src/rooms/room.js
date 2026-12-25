@@ -144,7 +144,7 @@ export class GameRoom {
       if (gs.status !== "playing") return;
       const from = Number(msg.from);
       const to = Number(msg.to);
-      const n = gs.owners.length;
+      const n = Object.keys(gs.owners).length;
       if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= n || to >= n) {
         return this.send(ws, { type: "error", message: "Bad attack" });
       }

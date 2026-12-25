@@ -104,7 +104,8 @@ export function startSolo(app, { theme, difficulty, map }) {
 
   function myCount() {
     let n = 0;
-    for (let i = 0; i < st.owners.length; i++) if (st.owners[i] === myId) n++;
+    const total = Object.keys(st.owners).length;
+    for (let i = 0; i < total; i++) if (st.owners[i] === myId) n++;
     return n;
   }
 
@@ -131,10 +132,11 @@ export function startSolo(app, { theme, difficulty, map }) {
     // Losing every division ends the match at once, with the leading bot as winner.
     if (st.status === "playing" && myCount() === 0) {
       let top = null, topN = -1;
+      const total = Object.keys(st.owners).length;
       for (const p of players) {
         if (!p.bot) continue;
         let n = 0;
-        for (let i = 0; i < st.owners.length; i++) if (st.owners[i] === p.id) n++;
+        for (let i = 0; i < total; i++) if (st.owners[i] === p.id) n++;
         if (n > topN) { topN = n; top = p; }
       }
       st.status = "ended";
