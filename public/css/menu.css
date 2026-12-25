@@ -196,8 +196,8 @@
   z-index: 2;
   filter: none;
 }
-.dock-main:hover { filter: brightness(1.04); }
-.dock-main:active { filter: brightness(.96); }
+.dock-main:hover { transform: translateX(-50%); filter: brightness(1.04); }
+.dock-main:active { transform: translateX(-50%); filter: brightness(.96); }
 .dock-main:focus-visible { outline: none; }
 .dock-face {
   position: absolute;
