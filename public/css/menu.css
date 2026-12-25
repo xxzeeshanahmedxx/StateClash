@@ -611,7 +611,15 @@
 }
 
 /* ---------- Queue / status ---------- */
-.queue-screen { text-align: center; padding: 30px 20px; }
+.queue-screen {
+  text-align: center;
+  padding: 30px 20px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
 .queue-orb {
   width: 84px;
   height: 84px;
