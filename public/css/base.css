@@ -68,6 +68,18 @@
   --featured-small: #6b4002;
   --team0: #ffd15c;
 
+  /* bottom mode dock */
+  --dock-a: #5e1c29;
+  --dock-b: #33101a;
+  --dock-c: #160509;
+  --dock-rim: #ffc93c;
+  --dock-quick-a: #ff7d70;
+  --dock-quick-b: #d93a44;
+  --dock-quick-ink: #3a0a0f;
+  --dock-custom-a: #ffb670;
+  --dock-custom-b: #e07c2d;
+  --dock-custom-ink: #3a1c05;
+
   --shadow-md: 0 10px 26px rgba(0, 0, 0, .5);
   --shadow-lg: 0 22px 60px rgba(0, 0, 0, .65);
   --font-display: "Lilita One", "Space Grotesk", Impact, system-ui, sans-serif;
@@ -136,6 +148,18 @@
   --featured-icon-border: rgba(28, 53, 84, .25);
   --featured-small: #35516f;
   --team0: #dbe9ff;
+
+  /* bottom mode dock */
+  --dock-a: #274d7e;
+  --dock-b: #142f52;
+  --dock-c: #091627;
+  --dock-rim: #7cc4ff;
+  --dock-quick-a: #7cc4ff;
+  --dock-quick-b: #2f6fd0;
+  --dock-quick-ink: #06162c;
+  --dock-custom-a: #bdd0ff;
+  --dock-custom-b: #6382d8;
+  --dock-custom-ink: #0a1730;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
