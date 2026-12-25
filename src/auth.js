@@ -28,21 +28,21 @@ export async function getSessionUser(request, env) {
 }
 
 export async function findOrCreateGoogleUser(env, profile) {
-  const existing = await env.DB.prepare("SELECT id, username FROM users WHERE google_sub = ?").bind(profile.sub).first();
+  const email = profile.email || ("google_" + profile.sub);
+  const existing = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
   if (existing) return existing;
-  const base = (profile.email || ("google_" + profile.sub)).slice(0, 180);
-  const candidates = [base, base + "_" + String(profile.sub).slice(0, 8)];
-  for (const username of candidates) {
-    try {
-      const res = await env.DB.prepare(
-        "INSERT INTO users (username, pass_hash, salt, created_at, google_sub) VALUES (?, ?, ?, ?, ?)"
-      ).bind(username, "", "", Date.now(), profile.sub).run();
-      return { id: res.meta.last_row_id, username };
-    } catch (e) {
-      if (!String(e).includes("UNIQUE")) throw e;
+  try {
+    const res = await env.DB.prepare(
+      "INSERT INTO users (username, pass_hash, salt, created_at) VALUES (?, ?, ?, ?)"
+    ).bind(email, "", "", Date.now()).run();
+    return { id: res.meta.last_row_id, username: email };
+  } catch (e) {
+    if (String(e).includes("UNIQUE")) {
+      const row = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
+      if (row) return row;
     }
+    throw e;
   }
-  throw new Error("Could not create Google user");
 }
 export async function destroySession(request, env) {
   const cookie = request.headers.get("Cookie") || "";
