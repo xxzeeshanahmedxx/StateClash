@@ -3,13 +3,17 @@
 // charge of the game; this module only paints the board and projects the badges.
 import * as THREE from "../../vendor/three.module.min.js";
 
+// Ground/light palettes follow the UI shell: warm crimson & gold for the
+// default look, cool steel blue for the blue appearance, plus the map themes.
+// Tiles are pulled well toward the land tint so large areas stay muted and sit
+// with the dark UI; the player hue still reads through on tiles and tokens.
 const PALETTES = {
-  "classic:red": { landTint: "#8a7a52", tintAmt: 0.1, neutral: "#77836f", tokenTint: "#3c4a26", tokenAmt: 0.24, sun: 0xfff1d2, hemiSky: 0xdff2ff, hemiGround: 0x55704a, shadow: 0.5 },
-  "classic:blue": { landTint: "#4f6488", tintAmt: 0.12, neutral: "#5c6a7d", tokenTint: "#2b3a55", tokenAmt: 0.24, sun: 0xfff7e8, hemiSky: 0xe3f0ff, hemiGround: 0x364a68, shadow: 0.55 },
-  "desert:red": { landTint: "#a67c52", tintAmt: 0.14, neutral: "#a08a63", tokenTint: "#4a3520", tokenAmt: 0.22, sun: 0xffe0b0, hemiSky: 0xfff0d8, hemiGround: 0x7a5a3a, shadow: 0.5 },
-  "desert:blue": { landTint: "#8f6f58", tintAmt: 0.14, neutral: "#8e8070", tokenTint: "#40342a", tokenAmt: 0.22, sun: 0xffe8c4, hemiSky: 0xfff0e0, hemiGround: 0x705840, shadow: 0.55 },
-  "arctic:red": { landTint: "#b8c8d8", tintAmt: 0.24, neutral: "#9fb6c8", tokenTint: "#4a6076", tokenAmt: 0.22, sun: 0xffffff, hemiSky: 0xf2fbff, hemiGround: 0x6f8ca3, shadow: 0.48 },
-  "arctic:blue": { landTint: "#9fb8d4", tintAmt: 0.26, neutral: "#8ea6bd", tokenTint: "#3e5570", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.55 },
+  "classic:red": { landTint: "#6e4e42", tintAmt: 0.2, sat: 0.58, lum: 0.8, neutral: "#63534b", tokenTint: "#3b2620", tokenAmt: 0.24, sun: 0xffe4bc, hemiSky: 0xffe8d2, hemiGround: 0x4a2f28, shadow: 0.58, exposure: 0.98 },
+  "classic:blue": { landTint: "#4c627c", tintAmt: 0.2, sat: 0.62, lum: 0.82, neutral: "#566373", tokenTint: "#26364a", tokenAmt: 0.24, sun: 0xfff2df, hemiSky: 0xe4f0ff, hemiGround: 0x2c3f56, shadow: 0.60, exposure: 0.98 },
+  "desert:red": { landTint: "#8c6846", tintAmt: 0.2, sat: 0.62, lum: 0.84, neutral: "#8a765c", tokenTint: "#49321f", tokenAmt: 0.22, sun: 0xffe2b4, hemiSky: 0xfff0d8, hemiGround: 0x6b4b32, shadow: 0.56, exposure: 0.98 },
+  "desert:blue": { landTint: "#876b54", tintAmt: 0.22, sat: 0.62, lum: 0.84, neutral: "#847566", tokenTint: "#3e2f24", tokenAmt: 0.22, sun: 0xffe8c4, hemiSky: 0xfff0e0, hemiGround: 0x65503f, shadow: 0.58, exposure: 0.98 },
+  "arctic:red": { landTint: "#93a9bc", tintAmt: 0.24, sat: 0.56, lum: 0.9, neutral: "#8ea3b5", tokenTint: "#3e5468", tokenAmt: 0.22, sun: 0xf6fbff, hemiSky: 0xeef9ff, hemiGround: 0x6f8ca3, shadow: 0.52, exposure: 0.98 },
+  "arctic:blue": { landTint: "#829db8", tintAmt: 0.24, sat: 0.58, lum: 0.9, neutral: "#7e95aa", tokenTint: "#354c66", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.56, exposure: 0.98 },
 };
 
 function polyShape(d, gap, w, h) {
@@ -79,7 +83,7 @@ export function createScene(host, opts = {}) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = pal.exposure ?? 1;
   const canvas = renderer.domElement;
   canvas.className = "map-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -119,7 +123,14 @@ export function createScene(host, opts = {}) {
   const landTint = new THREE.Color(pal.landTint);
   const tokenTint = new THREE.Color(pal.tokenTint);
   const neutral = new THREE.Color(pal.neutral);
-  const tileColor = (hex) => (hex ? new THREE.Color(hex).lerp(landTint, pal.tintAmt) : neutral.clone());
+  const tileColor = (hex) => {
+    if (!hex) return neutral.clone();
+    const c = new THREE.Color(hex);
+    const hsl = {};
+    c.getHSL(hsl);
+    c.setHSL(hsl.h, hsl.s * (pal.sat ?? 0.6), hsl.l * (pal.lum ?? 0.82));
+    return c.lerp(landTint, pal.tintAmt);
+  };
   const tokenColor = (hex) => (hex ? new THREE.Color(hex).lerp(tokenTint, pal.tokenAmt) : neutral.clone().lerp(tokenTint, pal.tokenAmt));
 
   // Tiles: one extruded slab per division, plateaus at varied heights.
