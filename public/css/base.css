@@ -69,10 +69,12 @@
   --team0: #ffd15c;
 
   /* bottom mode dock */
-  --dock-a: #5e1c29;
-  --dock-b: #33101a;
-  --dock-c: #160509;
+  --dock-a: #78232f;
+  --dock-b: #4a1622;
+  --dock-c: #270a12;
   --dock-rim: #ffc93c;
+  --dock-seam: #110407;
+  --dock-shine: #fff7d6;
   --dock-quick-a: #ff7d70;
   --dock-quick-b: #d93a44;
   --dock-quick-ink: #3a0a0f;
@@ -150,10 +152,12 @@
   --team0: #dbe9ff;
 
   /* bottom mode dock */
-  --dock-a: #274d7e;
-  --dock-b: #142f52;
-  --dock-c: #091627;
+  --dock-a: #2e5d94;
+  --dock-b: #193c66;
+  --dock-c: #0c223e;
   --dock-rim: #7cc4ff;
+  --dock-seam: #040b16;
+  --dock-shine: #ffffff;
   --dock-quick-a: #7cc4ff;
   --dock-quick-b: #2f6fd0;
   --dock-quick-ink: #06162c;

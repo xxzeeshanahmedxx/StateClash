@@ -115,53 +115,30 @@
   padding: 8px 18px 20px;
 }
 
-/* ---------- Bottom mode dock (bulged bar) ---------- */
+/* ---------- Bottom mode dock: three shaped buttons, Solo bulging over the sides ---------- */
 .mode-dock {
   position: relative;
   flex: none;
   width: 100%;
   height: calc(140px + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
   z-index: 2;
 }
-.dock-bg {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  filter: drop-shadow(0 -10px 18px rgba(0, 0, 0, .5));
-}
-.dock-bg svg { display: block; width: 100%; height: 100%; }
 .dock-halo {
   position: absolute;
   left: 50%;
-  top: -8px;
-  width: 200px;
-  height: 124px;
+  top: -12px;
+  width: 240px;
+  height: 152px;
   transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(var(--accent-rgb), .30), rgba(var(--accent-rgb), .08) 55%, transparent 76%);
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), .34), rgba(var(--accent-rgb), .10) 52%, transparent 76%);
   pointer-events: none;
-}
-.dock-actions {
-  position: relative;
-  z-index: 1;
-  height: 140px;
-  display: grid;
-  grid-template-columns: 1fr 1.12fr 1fr;
-  align-items: end;
-  padding: 0 8px 6px;
 }
 
 .dock-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 5px;
-  min-width: 0;
+  position: absolute;
+  margin: 0;
   min-height: 0;
-  padding: 4px 2px;
   border: 0;
-  border-radius: 16px;
   background: none;
   box-shadow: none;
   color: var(--text);
@@ -172,28 +149,59 @@
   text-transform: none;
   white-space: normal;
   cursor: pointer;
-  transition: transform .1s ease;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter .12s ease;
 }
 .dock-btn:hover { filter: none; }
-.dock-btn:active {
-  transform: translateY(2px);
-  box-shadow: none;
-  filter: none;
+.dock-btn:active { transform: none; box-shadow: none; }
+
+/* Side panels: full-height bar segments that run under the Solo dome. */
+.dock-side {
+  top: 46px;
+  bottom: env(safe-area-inset-bottom);
+  width: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 2px 8px;
+  border-radius: 30px 30px 0 0;
+  background: linear-gradient(180deg, var(--dock-a) 0%, var(--dock-b) 46%, var(--dock-c) 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, .20),
+    inset 0 3px 0 rgba(0, 0, 0, .22),
+    inset 0 0 0 1.5px rgba(var(--accent-rgb), .26);
+  overflow: hidden;
 }
-.dock-btn:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+.dock-left { left: 0; padding-right: 24%; }
+.dock-right { right: 0; padding-left: 24%; }
+.dock-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(110% 120% at 50% 0%, rgba(255, 255, 255, .16), transparent 58%);
+}
+.dock-side:hover { filter: brightness(1.13); }
+.dock-side:active { filter: brightness(.9); }
+.dock-side:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -5px; border-radius: 26px 26px 0 0; }
 
 .dock-icon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   flex: none;
-  transition: transform .12s ease, filter .12s ease, box-shadow .12s ease;
+  transition: transform .12s ease;
 }
 .dock-side .dock-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 15px;
-  border: 1px solid rgba(255, 255, 255, .34);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 7px 14px rgba(0, 0, 0, .38), inset 0 2px 0 rgba(255, 255, 255, .38);
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .38);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 7px 14px rgba(0, 0, 0, .38), inset 0 2px 0 rgba(255, 255, 255, .4);
 }
 .dock-side.quick .dock-icon {
   background: linear-gradient(170deg, var(--dock-quick-a), var(--dock-quick-b));
@@ -203,46 +211,73 @@
   background: linear-gradient(170deg, var(--dock-custom-a), var(--dock-custom-b));
   color: var(--dock-custom-ink);
 }
-.dock-side:hover .dock-icon { transform: translateY(-2px); filter: brightness(1.08); }
-.dock-side:active .dock-icon { transform: translateY(1px) scale(.95); filter: brightness(.96); }
+.dock-side:active .dock-icon { transform: translateY(2px) scale(.95); }
 
-.dock-main { transform: translateY(-24px); gap: 3px; }
-.dock-main:active { transform: translateY(-22px); }
+/* Solo: the big gold dome sitting on top of both side panels. */
+.dock-main {
+  left: 50%;
+  top: 0;
+  bottom: env(safe-area-inset-bottom);
+  width: 45%;
+  transform: translateX(-50%);
+  z-index: 2;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55));
+}
+.dock-main:hover { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)) brightness(1.04); }
+.dock-main:active { filter: drop-shadow(0 5px 9px rgba(0, 0, 0, .55)) brightness(.96); }
+.dock-main::before {
+  content: "";
+  position: absolute;
+  inset: -5px -6px 0;
+  border-radius: 50% 50% 0 0 / 90px 90px 0 0;
+  background: var(--dock-seam);
+}
+.dock-main:focus-visible { outline: none; }
+.dock-face {
+  position: absolute;
+  inset: 2px 2px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 0 6px 12px;
+  border-radius: 50% 50% 0 0 / 88px 88px 0 0;
+  background: radial-gradient(120% 95% at 32% 12%, var(--dock-shine) 0%, var(--metal-top) 38%, var(--metal-bot) 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, .9),
+    inset 0 5px 0 rgba(255, 255, 255, .45),
+    inset 0 -12px 20px rgba(0, 0, 0, .16);
+  overflow: hidden;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.dock-main:focus-visible .dock-face {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, .9),
+    inset 0 5px 0 rgba(255, 255, 255, .45),
+    inset 0 -12px 20px rgba(0, 0, 0, .16),
+    0 0 0 3px var(--accent-strong);
+}
+.dock-main:active .dock-face { transform: translateY(3px); }
+.dock-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(70% 60% at 50% 0%, rgba(255, 255, 255, .38), transparent 70%);
+}
 .dock-main .dock-icon {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   border-radius: 50%;
   color: var(--accent-ink);
-  border: 2px solid rgba(255, 255, 255, .95);
-  background: radial-gradient(circle at 34% 24%, #fff5cc 0%, var(--metal-top) 40%, var(--metal-bot) 100%);
-  box-shadow:
-    0 6px 0 var(--metal-lip),
-    0 12px 22px rgba(0, 0, 0, .55),
-    0 0 0 5px rgba(var(--ink-rgb), .62),
-    0 0 28px rgba(var(--accent-rgb), .42),
-    inset 0 3px 0 rgba(255, 255, 255, .7);
-}
-.dock-main:hover .dock-icon {
-  transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow:
-    0 8px 0 var(--metal-lip),
-    0 16px 26px rgba(0, 0, 0, .55),
-    0 0 0 5px rgba(var(--ink-rgb), .62),
-    0 0 36px rgba(var(--accent-rgb), .55),
-    inset 0 3px 0 rgba(255, 255, 255, .7);
-}
-.dock-main:active .dock-icon {
-  transform: translateY(2px) scale(.96);
-  filter: brightness(.97);
-  box-shadow:
-    0 3px 0 var(--metal-lip),
-    0 6px 12px rgba(0, 0, 0, .55),
-    0 0 0 5px rgba(var(--ink-rgb), .62),
-    inset 0 2px 0 rgba(255, 255, 255, .55);
+  background: rgba(0, 0, 0, .10);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .55), inset 0 -2px 0 rgba(0, 0, 0, .10), 0 2px 0 rgba(0, 0, 0, .12);
 }
 
 .dock-text {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -252,28 +287,32 @@
 .dock-text b {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 12.5px;
+  font-size: clamp(10.5px, 3vw, 12.5px);
   line-height: 1.15;
   letter-spacing: .035em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--text-soft);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
 }
 .dock-text small {
-  font-size: 9.5px;
+  font-size: clamp(8.5px, 2.45vw, 9.5px);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: .01em;
   white-space: nowrap;
   color: var(--muted);
 }
-.dock-side .dock-text b { text-shadow: 0 1px 0 rgba(0, 0, 0, .55); }
 .dock-main .dock-text b {
-  font-size: 14px;
-  color: var(--accent-strong);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .6);
+  font-size: 15px;
+  color: var(--accent-ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .4);
 }
-.dock-main .dock-text small { color: var(--text-soft); opacity: .82; }
+.dock-main .dock-text small {
+  font-size: 10px;
+  color: var(--accent-ink);
+  opacity: .78;
+}
 
 .setup-card {
   margin-top: auto;
@@ -752,8 +791,10 @@
   .auth-screen { gap: 10px; padding-top: 12px; }
   .logo-text { font-size: 32px; }
   .tagline { font-size: 10px; letter-spacing: .18em; }
-  .dock-text b { font-size: 11.5px; }
-  .dock-side .dock-icon { width: 40px; height: 40px; border-radius: 13px; }
-  .dock-main .dock-icon { width: 64px; height: 64px; }
-  .dock-main .dock-text b { font-size: 13px; }
+  .mode-dock { height: calc(130px + env(safe-area-inset-bottom)); }
+  .dock-side { top: 42px; }
+  .dock-side .dock-icon { width: 38px; height: 38px; border-radius: 12px; }
+  .dock-main .dock-icon { width: 54px; height: 54px; }
+  .dock-face { padding-bottom: 8px; }
+  .dock-main .dock-text b { font-size: 14px; }
 }
