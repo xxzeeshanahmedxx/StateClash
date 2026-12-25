@@ -145,10 +145,14 @@ function patchGameScreen(game, st, view, map) {
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
 
   const events = { captures: [], hits: [], pluses: [], moves: [] };
-  if (Array.isArray(view.moves)) events.moves.push(...view.moves);
+  if (Array.isArray(view.moves)) {
+    for (const mv of view.moves) {
+      events.moves.push({ from: mv.from, to: mv.to, color: mv.color || colorFor(st, st.owners[mv.from]) });
+    }
+  }
   const hasStrike = view.strike !== null && view.strike !== undefined;
   if (hasStrike && view.lastFrom !== null && view.lastFrom !== undefined && game._strikeMove !== view.strike) {
-    events.moves.push({ from: view.lastFrom, to: view.strike });
+    events.moves.push({ from: view.lastFrom, to: view.strike, color: colorFor(st, st.owners[view.lastFrom]) });
   }
   game._strikeMove = hasStrike ? view.strike : null;
   const colors = [];

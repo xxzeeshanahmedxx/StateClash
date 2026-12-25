@@ -5,16 +5,16 @@ export function json(data, status = 200, headers = {}) {
   });
 }
 
-export async function createSession(env, userId) {
+export async function createSession(env, userId, secure = true) {
   const token = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const maxAge = 30 * 86400;
   await env.DB.prepare("INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)")
     .bind(token, userId, Date.now() + maxAge * 1000).run();
-  return `sc_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+  return `sc_sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
 }
 
-export function clearSessionCookie() {
-  return "sc_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+export function clearSessionCookie(secure = true) {
+  return `sc_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`;
 }
 
 export async function getSessionUser(request, env) {

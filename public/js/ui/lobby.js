@@ -316,6 +316,7 @@ export function connectRoom(app, roomId, opts = {}) {
         }
       } else if (m.type === "error") {
         note = m.message;
+        pendingFrom = null;
         if (st && st.status === "lobby") drawLobby();
         else if (st) drawGame();
       }

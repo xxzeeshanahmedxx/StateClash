@@ -104,7 +104,7 @@ export function startSolo(app, { theme, difficulty, map }) {
 
   function myCount() {
     let n = 0;
-    for (let i = 0; i < 15; i++) if (st.owners[i] === myId) n++;
+    for (let i = 0; i < st.owners.length; i++) if (st.owners[i] === myId) n++;
     return n;
   }
 
@@ -134,7 +134,7 @@ export function startSolo(app, { theme, difficulty, map }) {
       for (const p of players) {
         if (!p.bot) continue;
         let n = 0;
-        for (let i = 0; i < 15; i++) if (st.owners[i] === p.id) n++;
+        for (let i = 0; i < st.owners.length; i++) if (st.owners[i] === p.id) n++;
         if (n > topN) { topN = n; top = p; }
       }
       st.status = "ended";

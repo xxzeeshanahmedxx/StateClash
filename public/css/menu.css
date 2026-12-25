@@ -730,29 +730,18 @@
   .mode-dock { height: calc(130px + env(safe-area-inset-bottom)); }
   .dock-side { top: 42px; }
   .dock-main { top: 18px; }
-.dock-text b {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(10px, 2.8vw, 11.5px);
-  line-height: 1.15;
-  letter-spacing: .035em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--text-soft);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
-}
-.dock-side .dock-text b { font-size: clamp(11px, 3vw, 13px); }","oldString">
-.dock-text b {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: clamp(11.5px, 3.25vw, 13.5px);
-  line-height: 1.15;
-  letter-spacing: .035em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--text-soft);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
-}","path":"C:\\Users\\z\\StateClash\\public\\css\\menu.css"}
+  .dock-text b {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(10px, 2.8vw, 11.5px);
+    line-height: 1.15;
+    letter-spacing: .035em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--text-soft);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
+  }
+  .dock-side .dock-text b { font-size: clamp(11px, 3vw, 13px); }
 }
 
 .avatar-lg { overflow: hidden; }

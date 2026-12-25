@@ -23,7 +23,7 @@ export class GameRoom {
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname === "/init" && request.method === "POST") return this.init(await request.json());
-    if (request.headers.get("Upgrade") === "websocket") return this.connect(request);
+    if ((request.headers.get("Upgrade") || "").toLowerCase() === "websocket") return this.connect(request);
     return json({ error: "Not found" }, 404);
   }
 
@@ -122,6 +122,17 @@ export class GameRoom {
       if (userId !== gs.hostId) return this.send(ws, { type: "error", message: "Only the host can start" });
       if (gs.status !== "lobby") return;
       if (gs.players.length < 2) return this.send(ws, { type: "error", message: "Need at least 2 players" });
+      if (gs.mode === "teams") {
+        const max = gs.teamSize * 2;
+        if (gs.players.length !== max) {
+          return this.send(ws, { type: "error", message: `Need exactly ${max} players for ${gs.teamSize}v${gs.teamSize}` });
+        }
+        const counts = [0, 0];
+        for (const p of gs.players) counts[p.team === 1 ? 1 : 0]++;
+        if (counts[0] !== gs.teamSize || counts[1] !== gs.teamSize) {
+          return this.send(ws, { type: "error", message: "Teams must be even" });
+        }
+      }
       gs.label = gs.mode === "teams" ? "Custom Team Up" : "Custom FFA";
       this.gs = this.freshGame(gs.players);
       await this.persist();
@@ -131,10 +142,16 @@ export class GameRoom {
     }
     if (msg.type === "attack") {
       if (gs.status !== "playing") return;
+      const from = Number(msg.from);
+      const to = Number(msg.to);
+      const n = gs.owners.length;
+      if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= n || to >= n) {
+        return this.send(ws, { type: "error", message: "Bad attack" });
+      }
       income(gs, Date.now());
-      const res = attack(gs, userId, msg.from | 0, msg.to | 0);
+      const res = attack(gs, userId, from, to);
       if (!res.ok) return this.send(ws, { type: "error", message: res.error });
-      (this.pendingMoves || (this.pendingMoves = [])).push({ from: msg.from | 0, to: msg.to | 0 });
+      (this.pendingMoves || (this.pendingMoves = [])).push({ from, to });
       await this.afterChange();
     }
   }
@@ -196,6 +213,7 @@ export class GameRoom {
     for (const p of gs.players) {
       if (p.bot || !p.id.startsWith("u")) continue;
       const uid = Number(p.id.slice(1));
+      if (!Number.isFinite(uid)) continue;
       const s = gs.stats[p.id] || { captured: 0, lost: 0 };
       await this.env.DB.prepare(
         "INSERT INTO matches (user_id, mode, theme, result, captured, lost, duration_ms, played_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"

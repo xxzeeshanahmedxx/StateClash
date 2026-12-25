@@ -21,6 +21,8 @@ export default {
     try {
       // ---- WebSockets ----
       if (path === "/api/ws/queue" || path.startsWith("/api/ws/room/")) {
+        const upgrade = (request.headers.get("Upgrade") || "").toLowerCase();
+        if (upgrade !== "websocket") return json({ error: "Expected WebSocket" }, 426);
         const user = await getSessionUser(request, env);
         if (!user) return json({ error: "Sign in first" }, 401);
         const headers = new Headers(request.headers);
@@ -40,22 +42,36 @@ export default {
     const clientId = env.GOOGLE_CLIENT_ID;
     const redirectUri = env.GOOGLE_REDIRECT_URI || new URL("/api/auth/google/callback", request.url).toString();
     if (!clientId) return json({ error: "Google sign-in is not configured" }, 503);
+    const state = crypto.randomUUID();
     const oauthUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
     oauthUrl.searchParams.set("client_id", clientId);
     oauthUrl.searchParams.set("redirect_uri", redirectUri);
     oauthUrl.searchParams.set("response_type", "code");
     oauthUrl.searchParams.set("scope", "openid email profile");
-    oauthUrl.searchParams.set("state", crypto.randomUUID());
+    oauthUrl.searchParams.set("state", state);
     oauthUrl.searchParams.set("prompt", "select_account");
-    return Response.redirect(oauthUrl.toString(), 302);
+    return new Response(null, {
+      status: 302,
+      headers: {
+        Location: oauthUrl.toString(),
+        "Set-Cookie": `sc_oauth=${state}; Path=/; HttpOnly; SameSite=Lax; Max-Age=600`,
+      },
+    });
   }
 
   if (path === "/api/auth/google/callback" && request.method === "GET") {
     const code = url.searchParams.get("code");
+    const state = url.searchParams.get("state");
+    const cookies = request.headers.get("Cookie") || "";
+    const stateCookie = cookies.match(/(?:^|;\s*)sc_oauth=([^;]+)/)?.[1] || "";
+    const clearOauthCookie = "sc_oauth=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0";
+    if (!code || !state || !stateCookie || state !== stateCookie) {
+      return json({ error: "Invalid sign-in state" }, 400, { "Set-Cookie": clearOauthCookie });
+    }
     const clientId = env.GOOGLE_CLIENT_ID;
     const clientSecret = env.GOOGLE_CLIENT_SECRET;
     const redirectUri = env.GOOGLE_REDIRECT_URI || new URL("/api/auth/google/callback", request.url).toString();
-    if (!code || !clientId || !clientSecret) return json({ error: "Google sign-in is not configured" }, 503);
+    if (!clientId || !clientSecret) return json({ error: "Google sign-in is not configured" }, 503, { "Set-Cookie": clearOauthCookie });
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -65,13 +81,15 @@ export default {
       }).toString(),
     });
     const tokenData = await tokenRes.json().catch(() => ({}));
-    if (!tokenData.id_token) return json({ error: "Google sign-in failed" }, 400);
+    if (!tokenData.id_token) return json({ error: "Google sign-in failed" }, 400, { "Set-Cookie": clearOauthCookie });
     const parts = tokenData.id_token.split(".");
-    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (parts.length < 2) return json({ error: "Google sign-in failed" }, 400);
+    const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "=")));
     const now = Math.floor(Date.now() / 1000);
-    if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") return json({ error: "Bad issuer" }, 400);
-    if (payload.aud !== clientId) return json({ error: "Bad audience" }, 400);
-    if (!payload.exp || payload.exp < now) return json({ error: "Expired token" }, 400);
+    if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") return json({ error: "Bad issuer" }, 400, { "Set-Cookie": clearOauthCookie });
+    if (payload.aud !== clientId) return json({ error: "Bad audience" }, 400, { "Set-Cookie": clearOauthCookie });
+    if (!payload.exp || payload.exp < now) return json({ error: "Expired token" }, 400, { "Set-Cookie": clearOauthCookie });
     if ((!payload.name || !payload.picture) && tokenData.access_token) {
       try {
         const uiRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
@@ -83,14 +101,18 @@ export default {
       } catch {}
     }
     const u = await findOrCreateGoogleUser(env, { sub: payload.sub, email: payload.email, name: payload.name, picture: payload.picture });
-    const cookie = await createSession(env, u.id);
-    return new Response(null, { status: 302, headers: { Location: "/?avatar=" + encodeURIComponent(payload.picture || ""), "Set-Cookie": cookie } });
+    const secure = new URL(request.url).protocol === "https:";
+    const cookie = await createSession(env, u.id, secure);
+    const headers = new Headers({ Location: "/?avatar=" + encodeURIComponent(payload.picture || "") });
+    headers.append("Set-Cookie", cookie);
+    headers.append("Set-Cookie", clearOauthCookie);
+    return new Response(null, { status: 302, headers });
   }
 
-  // ---- Auth ----
   if (path === "/api/logout" && request.method === "POST") {
         await destroySession(request, env);
-        return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
+        const secure = new URL(request.url).protocol === "https:";
+        return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie(secure) });
       }
 
       const user = await getSessionUser(request, env);
@@ -128,10 +150,11 @@ export default {
         const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
         await env.DB.prepare("INSERT INTO rooms (code, room_id, created_at) VALUES (?, ?, ?)").bind(code, roomId, Date.now()).run();
         const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
-        await stub.fetch("https://do/init", {
+        const initRes = await stub.fetch("https://do/init", {
           method: "POST",
           body: JSON.stringify({ roomId, code, mode, teamSize, theme, map, hostId: "u" + user.id, hostName: user.username }),
         });
+        if (!initRes.ok) return json({ error: "Could not create room" }, 500);
         return json({ roomId, code });
       }
       if (path === "/api/custom/join" && request.method === "POST") {

@@ -1,5 +1,4 @@
 import { req } from "./api.js";
-import { renderAuth } from "./ui/auth.js";
 import { renderMenu } from "./ui/menu.js";
 import { renderSettings } from "./ui/settings.js";
 import { renderHistory } from "./ui/history.js";
@@ -34,7 +33,6 @@ const sc = window.sc = {
   reset() { if (this.cleanup) { try { this.cleanup(); } catch {} this.cleanup = null; } app.scrollTop = 0; },
   getAppearance() { return readAppearance(); },
   setAppearance(v) { return applyAppearance(v); },
-  showAuth() { sc.reset(); renderAuth(app); },
   showMenu() { sc.reset(); renderMenu(app); },
   showSettings() { sc.reset(); renderSettings(app); },
   showHistory() { sc.reset(); renderHistory(app); },
@@ -52,15 +50,20 @@ applyAppearance(readAppearance());
   if (!sc.user) sc.user = { id: null, username: "Guest", guest: true };
   else {
     const params = new URLSearchParams(location.search);
-    const avatar = params.get("avatar") || params.get("p");
+    const rawAvatar = params.get("avatar") || params.get("p");
+    const avatar = rawAvatar && /^https?:\/\//i.test(rawAvatar) ? rawAvatar : "";
     if (avatar) {
       sc.user.avatar_url = avatar;
       try { localStorage.setItem("sc-avatar", avatar); } catch {}
-      // clean URL
+    } else {
+      try {
+        const saved = localStorage.getItem("sc-avatar");
+        if (saved && !sc.user.avatar_url && /^https?:\/\//i.test(saved)) sc.user.avatar_url = saved;
+      } catch {}
+    }
+    if (rawAvatar) {
       const clean = location.pathname + location.hash;
       history.replaceState(null, "", clean || "/");
-    } else {
-      try { const saved = localStorage.getItem("sc-avatar"); if (saved && !sc.user.avatar_url) sc.user.avatar_url = saved; } catch {}
     }
   }
   sc.showMenu();
