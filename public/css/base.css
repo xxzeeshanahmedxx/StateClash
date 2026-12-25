@@ -504,3 +504,5 @@ input:focus, select:focus {
   cursor: pointer;
 }
 .conn-actions button.secondary { background: #3b2d2a; color: #fff; }
+
+img, svg { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; }
