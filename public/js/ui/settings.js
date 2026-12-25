@@ -30,7 +30,17 @@ export function renderSettings(app) {
       <section class="surface-card auth-card">
         <h2>Sign in<span class="dot">.</span></h2>
         <p>Sign in with Google to play Quick match and Custom room. Solo battle is free without an account.</p>
-        <a class="auth-submit" href="/api/auth/google">${icon("user", 18)} Continue with Google</a>
+        <a class="btn auth-submit google-signin" href="/api/auth/google">
+          <span class="google-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.24 1.26-.96 2.33-2.04 3.05l3.3 2.56c1.92-1.77 3.03-4.37 3.03-7.46 0-.72-.06-1.41-.18-2.05H12z"/>
+              <path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.43l-3.3-2.56c-.9.61-2.05.97-3.33.97-2.56 0-4.73-1.73-5.51-4.06H3.08v2.64A9.996 9.996 0 0 0 12 22z"/>
+              <path fill="#4A90E2" d="M6.49 13.92A5.99 5.99 0 0 1 6.18 12c0-.67.12-1.32.31-1.92V7.44H3.08A9.996 9.996 0 0 0 2 12c0 1.61.39 3.14 1.08 4.56l3.41-2.64z"/>
+              <path fill="#FBBC05" d="M12 5.96c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 2.99 14.69 2 12 2A9.996 9.996 0 0 0 3.08 7.44l3.41 2.64c.78-2.33 2.95-4.12 5.51-4.12z"/>
+            </svg>
+          </span>
+          <span>Sign in with Google</span>
+        </a>
       </section>
 
       <section class="surface-card">
