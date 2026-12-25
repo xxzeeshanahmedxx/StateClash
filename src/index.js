@@ -72,6 +72,15 @@ export default {
     if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") return json({ error: "Bad issuer" }, 400);
     if (payload.aud !== clientId) return json({ error: "Bad audience" }, 400);
     if (!payload.exp || payload.exp < now) return json({ error: "Expired token" }, 400);
+    if (!payload.picture && tokenData.access_token) {
+      try {
+        const uiRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+          headers: { Authorization: "Bearer " + tokenData.access_token },
+        });
+        const ui = await uiRes.json().catch(() => ({}));
+        if (ui.picture) payload.picture = ui.picture;
+      } catch {}
+    }
     const u = await findOrCreateGoogleUser(env, { sub: payload.sub, email: payload.email, name: payload.name, picture: payload.picture });
     const cookie = await createSession(env, u.id);
     return new Response(null, { status: 302, headers: { Location: "/?avatar=" + encodeURIComponent(payload.picture || ""), "Set-Cookie": cookie } });
