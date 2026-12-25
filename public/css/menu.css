@@ -17,10 +17,10 @@
   gap: 8px;
   margin-top: 6px;
 }
-.logo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.logo { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .logo-text {
   font-family: var(--font-display);
-  font-size: clamp(34px, 10vw, 44px);
+  font-size: clamp(42px, 12vw, 54px);
   line-height: .9;
   text-transform: uppercase;
   letter-spacing: .01em;
@@ -29,7 +29,7 @@
 }
 .logo-text span { color: var(--accent); }
 .tagline {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: .22em;
   text-transform: uppercase;
@@ -48,7 +48,7 @@
 }
 .auth-card h2 { font-size: 22px; text-align: left; margin-bottom: 14px; }
 .auth-card h2 .dot { color: var(--accent); }
-.auth-fields { display: flex; flex-direction: column; gap: 10px; }
+.auth-fields { display: flex; flex-direction: column; gap: 12px; }
 .auth-field { position: relative; }
 .auth-ico {
   position: absolute;
@@ -194,17 +194,10 @@
   width: 38%;
   transform: translateX(-50%);
   z-index: 2;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55));
+  filter: none;
 }
-.dock-main:hover { filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .55)) brightness(1.04); }
-.dock-main:active { filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .55)) brightness(.96); }
-.dock-main::before {
-  content: "";
-  position: absolute;
-  inset: -5px -6px 0;
-  border-radius: 50% 50% 0 0 / 76px 76px 0 0;
-  background: var(--dock-seam);
-}
+.dock-main:hover { filter: brightness(1.04); }
+.dock-main:active { filter: brightness(.96); }
 .dock-main:focus-visible { outline: none; }
 .dock-face {
   position: absolute;
@@ -520,7 +513,7 @@
 .p-slot {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 8px 10px;
   border-radius: 14px;
   border: 1px solid var(--stroke);
@@ -682,7 +675,7 @@
 .match-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   padding: 12px;
   border-radius: 16px;
   border: 1px solid var(--stroke);
@@ -730,9 +723,9 @@
 
 /* ---------- Short screens ---------- */
 @media (max-height: 620px) {
-  .auth-screen { gap: 10px; padding-top: 12px; }
-  .logo-text { font-size: 32px; }
-  .tagline { font-size: 10px; letter-spacing: .18em; }
+  .auth-screen { gap: 12px; padding-top: 12px; }
+  .logo-text { font-size: 38px; }
+  .tagline { font-size: 12px; letter-spacing: .18em; }
   .mode-dock { height: calc(130px + env(safe-area-inset-bottom)); }
   .dock-side { top: 42px; }
   .dock-main { top: 18px; }
