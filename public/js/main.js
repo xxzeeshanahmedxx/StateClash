@@ -52,7 +52,9 @@ applyAppearance(readAppearance());
   if (!sc.user) sc.user = { id: null, username: "Guest", guest: true };
   else {
     const params = new URLSearchParams(location.search);
-    const avatar = params.get("avatar");
+    const dbg = params.get("dbg");
+    if (dbg) alert("name=" + (params.get("n") || "") + "\\npic=" + (params.get("p") || ""));
+    const avatar = params.get("avatar") || params.get("p");
     if (avatar) {
       sc.user.avatar_url = avatar;
       try { localStorage.setItem("sc-avatar", avatar); } catch {}
