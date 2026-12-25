@@ -164,7 +164,10 @@
   --dock-custom-ink: #0a1730;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; -ms-user-select: text; }
+::selection { background: transparent; color: inherit; }
+input::selection, textarea::selection, [contenteditable="true"]::selection { background: rgba(255, 255, 255, .25); color: inherit; }
 html { min-height: 100%; }
 [hidden] { display: none !important; }
 
