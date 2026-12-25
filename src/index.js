@@ -72,7 +72,7 @@ export default {
     if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") return json({ error: "Bad issuer" }, 400);
     if (payload.aud !== clientId) return json({ error: "Bad audience" }, 400);
     if (!payload.exp || payload.exp < now) return json({ error: "Expired token" }, 400);
-    const u = await findOrCreateGoogleUser(env, { sub: payload.sub, email: payload.email, name: payload.name });
+    const u = await findOrCreateGoogleUser(env, { sub: payload.sub, email: payload.email, name: payload.name, picture: payload.picture });
     const cookie = await createSession(env, u.id);
     return new Response(null, { status: 302, headers: { Location: "/", "Set-Cookie": cookie } });
   }

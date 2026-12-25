@@ -21,31 +21,59 @@ export async function getSessionUser(request, env) {
   const cookie = request.headers.get("Cookie") || "";
   const m = cookie.match(/(?:^|;\s*)sc_sid=([a-f0-9]+)/);
   if (!m) return null;
-  const row = await env.DB.prepare(
-    "SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?"
-  ).bind(m[1], Date.now()).first();
-  return row || null;
-}
-
-export async function findOrCreateGoogleUser(env, profile) {
-  const email = profile.email || ("google_" + profile.sub);
-  const existing = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
-  if (existing) return existing;
   try {
-    const res = await env.DB.prepare(
-      "INSERT INTO users (username, pass_hash, salt, created_at) VALUES (?, ?, ?, ?)"
-    ).bind(email, "", "", Date.now()).run();
-    return { id: res.meta.last_row_id, username: email };
-  } catch (e) {
-    if (String(e).includes("UNIQUE")) {
-      const row = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
-      if (row) return row;
-    }
-    throw e;
+    const row = await env.DB.prepare(
+      "SELECT u.id, u.username, u.avatar_url FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?"
+    ).bind(m[1], Date.now()).first();
+    return row || null;
+  } catch {
+    const row = await env.DB.prepare(
+      "SELECT u.id, u.username FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.expires_at > ?"
+    ).bind(m[1], Date.now()).first();
+    return row ? { ...row, avatar_url: null } : null;
   }
 }
+
 export async function destroySession(request, env) {
   const cookie = request.headers.get("Cookie") || "";
   const m = cookie.match(/(?:^|;\s*)sc_sid=([a-f0-9]+)/);
   if (m) await env.DB.prepare("DELETE FROM sessions WHERE token = ?").bind(m[1]).run();
+}
+
+export async function findOrCreateGoogleUser(env, profile) {
+  const email = profile.email || ("google_" + profile.sub);
+  let existing = null;
+  try {
+    existing = await env.DB.prepare("SELECT id, username, avatar_url FROM users WHERE username = ?").bind(email).first();
+  } catch {
+    existing = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
+    if (existing) existing.avatar_url = null;
+  }
+  if (existing) {
+    if (profile.picture && profile.picture !== existing.avatar_url) {
+      try {
+        await env.DB.prepare("UPDATE users SET avatar_url = ? WHERE id = ?").bind(profile.picture, existing.id).run();
+        existing.avatar_url = profile.picture;
+      } catch {}
+    }
+    return existing;
+  }
+  try {
+    const res = await env.DB.prepare(
+      "INSERT INTO users (username, pass_hash, salt, created_at, avatar_url) VALUES (?, ?, ?, ?, ?)"
+    ).bind(email, "", "", Date.now(), profile.picture || null).run();
+    return { id: res.meta.last_row_id, username: email, avatar_url: profile.picture || null };
+  } catch (e) {
+    if (String(e).includes("no such column")) {
+      const res = await env.DB.prepare(
+        "INSERT INTO users (username, pass_hash, salt, created_at) VALUES (?, ?, ?, ?)"
+      ).bind(email, "", "", Date.now()).run();
+      return { id: res.meta.last_row_id, username: email, avatar_url: null };
+    }
+    if (String(e).includes("UNIQUE")) {
+      const row = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
+      if (row) return { ...row, avatar_url: null };
+    }
+    throw e;
+  }
 }
