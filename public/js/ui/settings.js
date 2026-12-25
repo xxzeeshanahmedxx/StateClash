@@ -67,7 +67,7 @@ export function renderSettings(app) {
     </div>
 
     <section class="surface-card profile-card">
-      <span class="avatar-lg">${sc.user?.avatar_url ? `<img src="${esc(sc.user.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" referrerpolicy="no-referrer">` : esc(initial)}</span>
+      <span class="avatar-lg">${sc.user?.avatar_url ? `<img src="${esc(sc.user.avatar_url)}" alt="" draggable="false" oncontextmenu="return false;" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;">` : esc(initial)}</span>
       <div class="profile-meta">
         <div class="profile-name">${esc(name)}</div>
         <div class="profile-stats" id="pstats">Loading stats…</div>
