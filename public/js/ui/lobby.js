@@ -21,21 +21,19 @@ export function renderCustom(app) {
 
       <div class="custom-choice">
         <button class="custom-choice-card" id="chooseCreate" type="button">
-          <span class="card-icon">${icon("crown", 22)}</span>
+          <span class="card-icon">${icon("crown", 24)}</span>
           <span class="custom-choice-text">
             <b>Create room</b>
             <small>Host a private match and share a code.</small>
           </span>
-          <span class="custom-choice-arrow">${icon("chevron-right", 18)}</span>
         </button>
 
         <button class="custom-choice-card" id="chooseJoin" type="button">
-          <span class="card-icon red">${icon("zap", 22)}</span>
+          <span class="card-icon red">${icon("users", 24)}</span>
           <span class="custom-choice-text">
             <b>Join room</b>
             <small>Enter a code from your friend.</small>
           </span>
-          <span class="custom-choice-arrow">${icon("chevron-right", 18)}</span>
         </button>
       </div>
     </div>`;
