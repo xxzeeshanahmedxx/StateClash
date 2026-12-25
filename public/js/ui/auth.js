@@ -8,8 +8,8 @@ export function renderAuth(app) {
     </div>
     <section class="auth-card">
       <h2>Sign in<span class="dot">.</span></h2>
-      <p>Google sign-in is being set up. Solo battle is available without an account.</p>
-      <button type="button" class="auth-submit" disabled>${icon("user", 18)} Continue with Google (coming soon)</button>
+      <p>Sign in with Google to play Quick match and Custom room. Solo battle is free without an account.</p>
+      <a class="auth-submit" href="/api/auth/google">${icon("user", 18)} Continue with Google</a>
     </section>
   </div>`;
 }

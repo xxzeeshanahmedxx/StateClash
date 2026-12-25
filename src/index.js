@@ -1,4 +1,4 @@
-import { json, createSession, clearSessionCookie, getSessionUser, destroySession } from "./auth.js";
+import { json, createSession, clearSessionCookie, getSessionUser, destroySession, findOrCreateGoogleUser } from "./auth.js";
 import { MatchQueue } from "./rooms/queue.js";
 import { GameRoom } from "./rooms/room.js";
 
@@ -35,7 +35,50 @@ export default {
       // ---- Auth (Google only) ----
       // Traditional email/password registration and login have been removed.
 
-      if (path === "/api/logout" && request.method === "POST") {
+      // ---- Google OAuth ----
+  if (path === "/api/auth/google" && request.method === "GET") {
+    const clientId = env.GOOGLE_CLIENT_ID;
+    const redirectUri = env.GOOGLE_REDIRECT_URI || new URL("/api/auth/google/callback", request.url).toString();
+    if (!clientId) return json({ error: "Google sign-in is not configured" }, 503);
+    const oauthUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    oauthUrl.searchParams.set("client_id", clientId);
+    oauthUrl.searchParams.set("redirect_uri", redirectUri);
+    oauthUrl.searchParams.set("response_type", "code");
+    oauthUrl.searchParams.set("scope", "openid email profile");
+    oauthUrl.searchParams.set("state", crypto.randomUUID());
+    oauthUrl.searchParams.set("prompt", "select_account");
+    return Response.redirect(oauthUrl.toString(), 302);
+  }
+
+  if (path === "/api/auth/google/callback" && request.method === "GET") {
+    const code = url.searchParams.get("code");
+    const clientId = env.GOOGLE_CLIENT_ID;
+    const clientSecret = env.GOOGLE_CLIENT_SECRET;
+    const redirectUri = env.GOOGLE_REDIRECT_URI || new URL("/api/auth/google/callback", request.url).toString();
+    if (!code || !clientId || !clientSecret) return json({ error: "Google sign-in is not configured" }, 503);
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code, client_id: clientId, client_secret: clientSecret,
+        redirect_uri: redirectUri, grant_type: "authorization_code",
+      }).toString(),
+    });
+    const tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenData.id_token) return json({ error: "Google sign-in failed" }, 400);
+    const parts = tokenData.id_token.split(".");
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.iss !== "https://accounts.google.com" && payload.iss !== "accounts.google.com") return json({ error: "Bad issuer" }, 400);
+    if (payload.aud !== clientId) return json({ error: "Bad audience" }, 400);
+    if (!payload.exp || payload.exp < now) return json({ error: "Expired token" }, 400);
+    const u = await findOrCreateGoogleUser(env, { sub: payload.sub, email: payload.email, name: payload.name });
+    const cookie = await createSession(env, u.id);
+    return new Response(null, { status: 302, headers: { Location: "/", "Set-Cookie": cookie } });
+  }
+
+  // ---- Auth ----
+  if (path === "/api/logout" && request.method === "POST") {
         await destroySession(request, env);
         return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
       }
