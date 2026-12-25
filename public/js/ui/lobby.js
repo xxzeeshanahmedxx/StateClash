@@ -172,12 +172,16 @@ export function startQueue(app) {
   let ws = null, done = false;
   const cleanup = () => { done = true; try { ws && ws.close(); } catch {} };
   sc.cleanup = cleanup;
-  app.innerHTML = `<div class="panel narrow queue-screen">
-    <div class="queue-orb"><div class="spinner"></div></div>
-    <h2>Finding match</h2>
-    <p class="sub">Scanning the map for opponents</p>
-    <div class="queue-count" id="qstat"><b id="qcount">1</b><span>in queue</span></div>
-    <div class="center"><button class="secondary" id="cancel">Cancel search</button></div>
+  app.innerHTML = `<div class="subpage queue-page">
+    <div class="queue-wrap">
+      <section class="surface-card queue-card">
+        <div class="queue-orb"><div class="spinner"></div></div>
+        <h2>Finding match</h2>
+        <p class="sub">Scanning the map for opponents</p>
+        <div class="queue-count" id="qstat"><b id="qcount">1</b><span>in queue</span></div>
+        <div class="center"><button class="secondary" id="cancel">Cancel search</button></div>
+      </section>
+    </div>
   </div>`;
   app.querySelector("#cancel").onclick = () => {
     cleanup(); sc.cleanup = null; sc.showMenu();
@@ -199,11 +203,15 @@ export function startQueue(app) {
     if (done) return;
     cleanup();
     sc.cleanup = null;
-    app.innerHTML = `<div class="panel narrow queue-screen">
-      <div class="queue-orb"><div class="spinner" style="animation:none;border-top-color:var(--muted)"></div></div>
-      <h2>Matchmaking closed</h2>
-      <p class="sub">The queue connection dropped.</p>
-      <div class="center"><button id="ok">Back to menu</button></div>
+    app.innerHTML = `<div class="subpage queue-page">
+      <div class="queue-wrap">
+        <section class="surface-card queue-card">
+          <div class="queue-orb"><div class="spinner" style="animation:none;border-top-color:var(--muted)"></div></div>
+          <h2>Matchmaking closed</h2>
+          <p class="sub">The queue connection dropped.</p>
+          <div class="center"><button id="ok">Back to menu</button></div>
+        </section>
+      </div>
     </div>`;
     app.querySelector("#ok").onclick = () => sc.showMenu();
   };

@@ -611,14 +611,19 @@
 }
 
 /* ---------- Queue / status ---------- */
-.queue-screen {
+.queue-page { min-height: 100%; }
+.queue-wrap {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.queue-card {
+  width: 100%;
+  max-width: 420px;
   text-align: center;
   padding: 30px 20px;
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
 }
 .queue-orb {
   width: 84px;
