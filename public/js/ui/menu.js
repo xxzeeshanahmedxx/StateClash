@@ -22,11 +22,7 @@ export function renderMenu(app) {
           <button class="secondary home-small-btn" id="homeSignIn">Sign in</button>
         </div>
       </section>`
-    : `<div class="home-pills" aria-label="Game highlights">
-        <span class="home-pill">15 divisions</span>
-        <span class="home-pill">3 maps</span>
-        <span class="home-pill">Real-time battles</span>
-      </div>`;
+    : "";
 
   app.innerHTML = `<div class="menu">
     <header class="menu-top">

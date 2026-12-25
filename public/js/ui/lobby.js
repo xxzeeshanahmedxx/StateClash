@@ -1,4 +1,4 @@
-import { req, wsUrl } from "../api.js";
+﻿import { req, wsUrl } from "../api.js";
 import { renderGameScreen } from "../render/map.js";
 import { MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { THEMES, THEME_KEYS, PLAYER_COLORS, themeColors } from "/shared/themes.js";
@@ -9,114 +9,164 @@ const initial = (name) => (String(name || "?").trim().slice(0, 1).toUpperCase() 
 
 export function renderCustom(app) {
   const sc = window.sc;
-  app.innerHTML = `<div class="subpage">
-    <div class="sub-top">
-      <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
-      <div class="sub-title">Custom match</div>
-      <span class="chip">${icon("users", 14)} Private</span>
-    </div>
+  renderChoice();
 
-    <div class="custom-grid">
-      <section class="surface-card">
-        <div class="card-head">
+  function renderChoice() {
+    app.innerHTML = `<div class="subpage">
+      <div class="sub-top">
+        <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
+        <div class="sub-title">Custom match</div>
+        <span class="chip">${icon("users", 14)} Private</span>
+      </div>
+
+      <div class="custom-choice">
+        <button class="custom-choice-card" id="chooseCreate" type="button">
           <span class="card-icon">${icon("crown", 22)}</span>
-          <div><h2>Create a room</h2><p>Host a private match and invite friends with a code.</p></div>
-        </div>
-        <div class="field">
-          <span class="setup-label">Format</span>
-          <div class="segmented wide" id="modeGroup" role="group" aria-label="Format">
-            <button type="button" data-value="ffa" class="active">Free for all</button>
-            <button type="button" data-value="teams">Team up</button>
-          </div>
-          <input type="hidden" id="mode" value="ffa">
-        </div>
-        <div class="field" id="tsWrap" hidden>
-          <span class="setup-label">Team size</span>
-          <div class="segmented wide" id="tsGroup" role="group" aria-label="Team size">
-            <button type="button" data-value="2" class="active">2 per team</button>
-            <button type="button" data-value="3">3 per team</button>
-          </div>
-          <input type="hidden" id="teamSize" value="2">
-        </div>
-        <div class="field">
-          <span class="setup-label">Map</span>
-          <div class="segmented wide" id="mapGroup" role="group" aria-label="Map">
-            ${MAP_KEYS.map((k, i) => `<button type="button" data-value="${k}" class="${i === 0 ? "active" : ""}">${mapLabel(k)}</button>`).join("")}
-          </div>
-          <input type="hidden" id="map" value="${MAP_KEYS[0]}">
-        </div>
-        <div class="field">
-          <span class="setup-label">Map theme</span>
-          <div class="theme-picker" id="themeGroup" role="group" aria-label="Map theme">
-            ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${themeColors(k).bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
-          </div>
-          <input type="hidden" id="theme" value="${THEME_KEYS[0]}">
-        </div>
-        <div class="err" id="cerr"></div>
-        <button id="create" class="btn-wide">Create room${icon("chevron-right", 18)}</button>
-      </section>
+          <span class="custom-choice-text">
+            <b>Create room</b>
+            <small>Host a private match and share a code.</small>
+          </span>
+          <span class="custom-choice-arrow">${icon("chevron-right", 18)}</span>
+        </button>
 
-      <section class="surface-card join-card">
-        <div class="card-head">
+        <button class="custom-choice-card" id="chooseJoin" type="button">
           <span class="card-icon red">${icon("zap", 22)}</span>
-          <div><h2>Join a room</h2><p>Enter the 6-character code from the host.</p></div>
-        </div>
-        <div class="field">
-          <span class="setup-label">Room code</span>
-          <input id="code" class="code-input" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
-        </div>
-        <div class="err" id="jerr"></div>
-        <button id="join" class="btn-wide secondary">Join room${icon("chevron-right", 18)}</button>
-      </section>
-    </div>
-  </div>`;
+          <span class="custom-choice-text">
+            <b>Join room</b>
+            <small>Enter a code from your friend.</small>
+          </span>
+          <span class="custom-choice-arrow">${icon("chevron-right", 18)}</span>
+        </button>
+      </div>
+    </div>`;
+    app.querySelector("#back").onclick = () => sc.showMenu();
+    app.querySelector("#chooseCreate").onclick = renderCreate;
+    app.querySelector("#chooseJoin").onclick = renderJoin;
+  }
 
-  app.querySelector("#back").onclick = () => sc.showMenu();
+  function renderCreate() {
+    app.innerHTML = `<div class="subpage">
+      <div class="sub-top">
+        <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
+        <div class="sub-title">Create room</div>
+        <span class="chip">${icon("crown", 14)} Host</span>
+      </div>
 
-  const wireGroup = (groupId, inputId, onChange) => {
-    const group = app.querySelector("#" + groupId);
-    group.querySelectorAll("button").forEach((btn) => {
-      btn.onclick = () => {
-        group.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
-        app.querySelector("#" + inputId).value = btn.dataset.value;
-        if (onChange) onChange(btn.dataset.value);
-      };
-    });
-  };
-  wireGroup("modeGroup", "mode", (value) => {
-    app.querySelector("#tsWrap").hidden = value !== "teams";
-  });
-  wireGroup("tsGroup", "teamSize");
-  wireGroup("mapGroup", "map");
-  wireGroup("themeGroup", "theme");
+      <div class="custom-grid">
+        <section class="surface-card">
+          <div class="card-head">
+            <span class="card-icon">${icon("crown", 22)}</span>
+            <div><h2>Create a room</h2><p>Host a private match and invite friends with a code.</p></div>
+          </div>
+          <div class="field">
+            <span class="setup-label">Format</span>
+            <div class="segmented wide" id="modeGroup" role="group" aria-label="Format">
+              <button type="button" data-value="ffa" class="active">Free for all</button>
+              <button type="button" data-value="teams">Team up</button>
+            </div>
+            <input type="hidden" id="mode" value="ffa">
+          </div>
+          <div class="field" id="tsWrap" hidden>
+            <span class="setup-label">Team size</span>
+            <div class="segmented wide" id="tsGroup" role="group" aria-label="Team size">
+              <button type="button" data-value="2" class="active">2 per team</button>
+              <button type="button" data-value="3">3 per team</button>
+            </div>
+            <input type="hidden" id="teamSize" value="2">
+          </div>
+          <div class="field">
+            <span class="setup-label">Map</span>
+            <div class="segmented wide" id="mapGroup" role="group" aria-label="Map">
+              ${MAP_KEYS.map((k, i) => `<button type="button" data-value="${k}" class="${i === 0 ? "active" : ""}">${mapLabel(k)}</button>`).join("")}
+            </div>
+            <input type="hidden" id="map" value="${MAP_KEYS[0]}">
+          </div>
+          <div class="field">
+            <span class="setup-label">Map theme</span>
+            <div class="theme-picker" id="themeGroup" role="group" aria-label="Map theme">
+              ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${themeColors(k).bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
+            </div>
+            <input type="hidden" id="theme" value="${THEME_KEYS[0]}">
+          </div>
+          <div class="err" id="cerr"></div>
+          <button id="create" class="btn-wide">Create room${icon("chevron-right", 18)}</button>
+        </section>
+      </div>
+    </div>`;
 
-  app.querySelector("#create").onclick = async () => {
-    const err = app.querySelector("#cerr");
-    err.textContent = "";
-    try {
-      const d = await req("/custom/create", {
-        method: "POST",
-        body: {
-          mode: app.querySelector("#mode").value,
-          teamSize: Number(app.querySelector("#teamSize").value),
-          theme: app.querySelector("#theme").value,
-          map: app.querySelector("#map").value,
-        },
+    app.querySelector("#back").onclick = renderChoice;
+
+    const wireGroup = (groupId, inputId, onChange) => {
+      const group = app.querySelector("#" + groupId);
+      group.querySelectorAll("button").forEach((btn) => {
+        btn.onclick = () => {
+          group.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+          app.querySelector("#" + inputId).value = btn.dataset.value;
+          if (onChange) onChange(btn.dataset.value);
+        };
       });
-      connectRoom(app, d.roomId, { code: d.code });
-    } catch (e) { err.textContent = e.message; }
-  };
+    };
+    wireGroup("modeGroup", "mode", (value) => {
+      app.querySelector("#tsWrap").hidden = value !== "teams";
+    });
+    wireGroup("tsGroup", "teamSize");
+    wireGroup("mapGroup", "map");
+    wireGroup("themeGroup", "theme");
 
-  app.querySelector("#join").onclick = async () => {
-    const err = app.querySelector("#jerr");
-    err.textContent = "";
-    const code = app.querySelector("#code").value.trim();
-    if (!code) { err.textContent = "Enter a room code"; return; }
-    try {
-      const d = await req("/custom/join", { method: "POST", body: { code } });
-      connectRoom(app, d.roomId, {});
-    } catch (e) { err.textContent = e.message; }
-  };
+    app.querySelector("#create").onclick = async () => {
+      const err = app.querySelector("#cerr");
+      err.textContent = "";
+      try {
+        const d = await req("/custom/create", {
+          method: "POST",
+          body: {
+            mode: app.querySelector("#mode").value,
+            teamSize: Number(app.querySelector("#teamSize").value),
+            theme: app.querySelector("#theme").value,
+            map: app.querySelector("#map").value,
+          },
+        });
+        connectRoom(app, d.roomId, { code: d.code });
+      } catch (e) { err.textContent = e.message; }
+    };
+  }
+
+  function renderJoin() {
+    app.innerHTML = `<div class="subpage">
+      <div class="sub-top">
+        <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
+        <div class="sub-title">Join room</div>
+        <span class="chip">${icon("zap", 14)} Code</span>
+      </div>
+
+      <div class="custom-grid">
+        <section class="surface-card join-card">
+          <div class="card-head">
+            <span class="card-icon red">${icon("zap", 22)}</span>
+            <div><h2>Join a room</h2><p>Enter the 6-character code from the host.</p></div>
+          </div>
+          <div class="field">
+            <span class="setup-label">Room code</span>
+            <input id="code" class="code-input" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          </div>
+          <div class="err" id="jerr"></div>
+          <button id="join" class="btn-wide secondary">Join room${icon("chevron-right", 18)}</button>
+        </section>
+      </div>
+    </div>`;
+
+    app.querySelector("#back").onclick = renderChoice;
+    app.querySelector("#join").onclick = async () => {
+      const err = app.querySelector("#jerr");
+      err.textContent = "";
+      const code = app.querySelector("#code").value.trim();
+      if (!code) { err.textContent = "Enter a room code"; return; }
+      try {
+        const d = await req("/custom/join", { method: "POST", body: { code } });
+        connectRoom(app, d.roomId, {});
+      } catch (e) { err.textContent = e.message; }
+    };
+  }
 }
 
 export function startQueue(app) {
@@ -257,8 +307,8 @@ export function connectRoom(app, roomId, opts = {}) {
       showBanner("Couldn't connect to the match", "retry");
       return;
     }
-    if (everState) showBanner("Connection lost — reconnecting…", "leave");
-    else showBanner("Connecting…");
+    if (everState) showBanner("Connection lost â€” reconnectingâ€¦", "leave");
+    else showBanner("Connectingâ€¦");
     const delay = everState ? Math.min(8000, 500 * Math.pow(1.7, retry)) : Math.min(1500, 350 * (retry + 1));
     retry++;
     clearTimeout(retryTimer);
@@ -401,7 +451,7 @@ export function connectRoom(app, roomId, opts = {}) {
     const startBtn = app.querySelector("#start");
     if (startBtn) startBtn.onclick = () => {
       note = "";
-      if (!sendMsg({ type: "start" })) { note = "Reconnecting…"; drawLobby(); }
+      if (!sendMsg({ type: "start" })) { note = "Reconnectingâ€¦"; drawLobby(); }
     };
   }
 
@@ -418,7 +468,7 @@ export function connectRoom(app, roomId, opts = {}) {
       selected = st.troops[i] > 1 ? i : null;
     } else {
       if (!sendMsg({ type: "attack", from: selected, to: i })) {
-        note = "Reconnecting…";
+        note = "Reconnectingâ€¦";
         return;
       }
       pendingFrom = selected;
@@ -446,3 +496,4 @@ export function connectRoom(app, roomId, opts = {}) {
 
   open();
 }
+
