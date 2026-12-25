@@ -50,5 +50,18 @@ applyAppearance(readAppearance());
 (async () => {
   try { sc.user = (await req("/me")).user; } catch {}
   if (!sc.user) sc.user = { id: null, username: "Guest", guest: true };
+  else {
+    const params = new URLSearchParams(location.search);
+    const avatar = params.get("avatar");
+    if (avatar) {
+      sc.user.avatar_url = avatar;
+      try { localStorage.setItem("sc-avatar", avatar); } catch {}
+      // clean URL
+      const clean = location.pathname + location.hash;
+      history.replaceState(null, "", clean || "/");
+    } else {
+      try { const saved = localStorage.getItem("sc-avatar"); if (saved && !sc.user.avatar_url) sc.user.avatar_url = saved; } catch {}
+    }
+  }
   sc.showMenu();
 })();

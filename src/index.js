@@ -74,7 +74,7 @@ export default {
     if (!payload.exp || payload.exp < now) return json({ error: "Expired token" }, 400);
     const u = await findOrCreateGoogleUser(env, { sub: payload.sub, email: payload.email, name: payload.name, picture: payload.picture });
     const cookie = await createSession(env, u.id);
-    return new Response(null, { status: 302, headers: { Location: "/", "Set-Cookie": cookie } });
+    return new Response(null, { status: 302, headers: { Location: "/?avatar=" + encodeURIComponent(payload.picture || ""), "Set-Cookie": cookie } });
   }
 
   // ---- Auth ----
