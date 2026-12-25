@@ -42,6 +42,9 @@ export async function destroySession(request, env) {
 
 export async function findOrCreateGoogleUser(env, profile) {
   const email = profile.email || ("google_" + profile.sub);
+  const preferred = (profile.name || email).trim() || email;
+
+  // Find existing by email-username or preferred name.
   let existing = null;
   try {
     existing = await env.DB.prepare("SELECT id, username, avatar_url FROM users WHERE username = ?").bind(email).first();
@@ -49,7 +52,23 @@ export async function findOrCreateGoogleUser(env, profile) {
     existing = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
     if (existing) existing.avatar_url = null;
   }
+  if (!existing) {
+    try {
+      existing = await env.DB.prepare("SELECT id, username, avatar_url FROM users WHERE username = ?").bind(preferred).first();
+    } catch {
+      existing = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(preferred).first();
+      if (existing) existing.avatar_url = null;
+    }
+  }
+
   if (existing) {
+    // Upgrade username to the Google display name when possible.
+    if (preferred && preferred !== existing.username) {
+      try {
+        await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(preferred, existing.id).run();
+        existing.username = preferred;
+      } catch {}
+    }
     if (profile.picture && profile.picture !== existing.avatar_url) {
       try {
         await env.DB.prepare("UPDATE users SET avatar_url = ? WHERE id = ?").bind(profile.picture, existing.id).run();
@@ -58,22 +77,24 @@ export async function findOrCreateGoogleUser(env, profile) {
     }
     return existing;
   }
-  try {
-    const res = await env.DB.prepare(
-      "INSERT INTO users (username, pass_hash, salt, created_at, avatar_url) VALUES (?, ?, ?, ?, ?)"
-    ).bind(email, "", "", Date.now(), profile.picture || null).run();
-    return { id: res.meta.last_row_id, username: email, avatar_url: profile.picture || null };
-  } catch (e) {
-    if (String(e).includes("no such column")) {
+
+  // Create new user with the Google display name.
+  const candidates = [preferred, preferred + "_" + String(profile.sub).slice(0, 6), email];
+  for (const username of candidates) {
+    try {
       const res = await env.DB.prepare(
-        "INSERT INTO users (username, pass_hash, salt, created_at) VALUES (?, ?, ?, ?)"
-      ).bind(email, "", "", Date.now()).run();
-      return { id: res.meta.last_row_id, username: email, avatar_url: null };
+        "INSERT INTO users (username, pass_hash, salt, created_at, avatar_url) VALUES (?, ?, ?, ?, ?)"
+      ).bind(username, "", "", Date.now(), profile.picture || null).run();
+      return { id: res.meta.last_row_id, username, avatar_url: profile.picture || null };
+    } catch (e) {
+      if (String(e).includes("no such column")) {
+        const res = await env.DB.prepare(
+          "INSERT INTO users (username, pass_hash, salt, created_at) VALUES (?, ?, ?, ?)"
+        ).bind(username, "", "", Date.now()).run();
+        return { id: res.meta.last_row_id, username, avatar_url: null };
+      }
+      if (!String(e).includes("UNIQUE")) throw e;
     }
-    if (String(e).includes("UNIQUE")) {
-      const row = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?").bind(email).first();
-      if (row) return { ...row, avatar_url: null };
-    }
-    throw e;
   }
+  throw new Error("Could not create Google user");
 }
