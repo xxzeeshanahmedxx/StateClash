@@ -1,0 +1,14 @@
+{
+  "name": "StateClash",
+  "short_name": "StateClash",
+  "description": "Claim the whole map. Quick, Custom, or Solo battle.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120508",
+  "theme_color": "#120508",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
