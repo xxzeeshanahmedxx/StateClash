@@ -26,7 +26,7 @@ export function renderMenu(app) {
       </button>
       <button class="dock-btn dock-main" id="soloTile" type="button" aria-label="Solo battle — you vs 3 bots">
         <span class="dock-face">
-          <span class="dock-icon">${iconFilled("target", 44)}</span>
+          <span class="dock-icon">${iconFilled("play", 44)}</span>
           <span class="dock-text"><b>Solo</b></span>
         </span>
       </button>
