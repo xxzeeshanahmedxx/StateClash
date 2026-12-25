@@ -30,6 +30,33 @@ function polyShape(d, gap, w, h) {
   return { sh, cx: cx - w / 2, cz: cy - h / 2 };
 }
 
+// Flat black ring hugging a tile edge, used as the selection outline.
+function outlineGeometry(d, gap, w, h) {
+  const pts = [];
+  const re = /[ML]\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/g;
+  let m;
+  while ((m = re.exec(d))) pts.push([+m[1], +m[2]]);
+  let cx = 0, cy = 0;
+  for (const p of pts) { cx += p[0]; cy += p[1]; }
+  cx /= pts.length; cy /= pts.length;
+  const ring = (extra) => pts.map(([x, y]) => {
+    const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy) || 1;
+    const k = (r * gap + extra) / r;
+    return [cx + dx * k - w / 2, -(cy + dy * k - h / 2)];
+  });
+  const outer = ring(7), inner = ring(2);
+  const sh = new THREE.Shape();
+  outer.forEach(([x, y], k) => (k ? sh.lineTo(x, y) : sh.moveTo(x, y)));
+  sh.closePath();
+  const hole = new THREE.Path();
+  inner.forEach(([x, y], k) => (k ? hole.lineTo(x, y) : hole.moveTo(x, y)));
+  hole.closePath();
+  sh.holes.push(hole);
+  const geo = new THREE.ShapeGeometry(sh);
+  geo.rotateX(-Math.PI / 2);
+  return geo;
+}
+
 export function createScene(host, opts = {}) {
   const map = opts.map;
   if (!host || !map || !Array.isArray(map.states) || !map.states.length) return null;
@@ -114,13 +141,20 @@ export function createScene(host, opts = {}) {
     const token = new THREE.Mesh(tokenGeo, tokenMat);
     token.position.set(cx, topY + 9.5, cz);
     token.castShadow = true;
+    const outline = new THREE.Mesh(
+      outlineGeometry(s.d, 0.985, map.w, map.h),
+      new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, toneMapped: false })
+    );
+    outline.position.y = topY + 0.8;
+    outline.renderOrder = 20;
+    outline.visible = false;
     const holder = new THREE.Group();
-    holder.add(mesh, token);
+    holder.add(mesh, token, outline);
     holder.position.y = -40;
     scene.add(holder);
     tiles.push({
-      i, holder, mesh, mat, token, tokenMat, topY, cx, cz,
-      colorKey: "", troops: undefined, isSel: false, isTarget: false, isStrike: false,
+      i, holder, mesh, mat, token, tokenMat, outline, topY, cx, cz,
+      colorKey: "", troops: undefined, isSel: false, isStrike: false,
       lift: 0, flash: 0, flashColor: white.clone(), hit: 0, hop: 0,
       start: now0 + 70 + i * 36,
     });
@@ -139,6 +173,28 @@ export function createScene(host, opts = {}) {
     m.position.set(tl.cx, tl.topY + 4, tl.cz);
     scene.add(m);
     rings.push({ m, t: 0 });
+  }
+
+  // Troop convoys: little flat tokens marching from the attacker to the target.
+  const travelGeo = new THREE.CylinderGeometry(0, 6.5, 11, 6);
+  const travels = [];
+  function travel(from, to, hex) {
+    const a = tiles[from], b = tiles[to];
+    if (!a || !b || from === to) return;
+    const dx = b.cx - a.cx, dz = b.cz - a.cz;
+    const len = Math.hypot(dx, dz) || 1;
+    const nx = -dz / len, nz = dx / len;
+    const count = THREE.MathUtils.clamp(Math.round(len / 55), 3, 6);
+    const base = tokenColor(hex || null).clone().lerp(white, 0.2);
+    for (let k = 0; k < count; k++) {
+      const mat = new THREE.MeshStandardMaterial({ color: base.clone(), roughness: 0.9, metalness: 0, flatShading: true });
+      const m = new THREE.Mesh(travelGeo, mat);
+      m.castShadow = true;
+      m.visible = false;
+      scene.add(m);
+      const off = (k - (count - 1) / 2) * 12;
+      travels.push({ m, mat, a, b, nx, nz, off, t: -k * 0.045, dur: 0.42, phase: k * 1.7 });
+    }
   }
 
   let disposed = false, hovered = -1, raf = 0, ro = null, badgeEls = [], badgeOrig = [];
@@ -173,12 +229,13 @@ export function createScene(host, opts = {}) {
       const tr = snap.troops[i];
       if (tl.troops !== undefined && tr !== tl.troops) tl.hop = 1;
       tl.troops = tr;
-      tl.isTarget = !!(snap.targets && snap.targets[i]);
       tl.isSel = snap.selected === i;
       tl.isStrike = snap.strike === i;
+      tl.outline.visible = tl.isSel;
     }
     const ev = snap.events;
     if (ev) {
+      for (const mv of ev.moves || []) travel(mv.from, mv.to, mv.color);
       for (const i of ev.captures || []) {
         const tl = tiles[i];
         if (!tl) continue;
@@ -211,14 +268,13 @@ export function createScene(host, opts = {}) {
     for (const tl of tiles) {
       const k = THREE.MathUtils.clamp((now - tl.start) / 650, 0, 1);
       const drop = -40 * (1 - (1 - Math.pow(1 - k, 3)));
-      const targetLift = (tl.isSel ? 11 : 0) + (hovered === tl.i ? 5 : 0);
+      const targetLift = hovered === tl.i ? 4 : 0;
       tl.lift += (targetLift - tl.lift) * Math.min(1, dt * 12);
       tl.flash = Math.max(0, tl.flash - dt / 0.55);
       tl.hit = Math.max(0, tl.hit - dt / 0.5);
       tl.hop = Math.max(0, tl.hop - dt / 0.5);
-      const bob = tl.isSel ? Math.sin(t * 3.2) * 1.5 : 0;
       const hopArc = tl.hop > 0 ? Math.sin((1 - tl.hop) * Math.PI) : 0;
-      tl.holder.position.y = drop + tl.lift + bob + hopArc * 8;
+      tl.holder.position.y = drop + tl.lift + hopArc * 8;
       if (tl.hit > 0) {
         tl.holder.position.x = Math.sin(t * 62) * 3 * tl.hit;
         tl.holder.position.z = Math.cos(t * 51) * 2.2 * tl.hit;
@@ -227,11 +283,8 @@ export function createScene(host, opts = {}) {
         tl.holder.position.z = 0;
       }
 
-      // Emissive layer for target pulse, selection, strike flash, hit and capture flash.
-      let amp = 0, col = accent;
-      if (tl.isTarget) { const p = 0.1 + Math.sin(t * 4.4 + tl.i * 0.8) * 0.06; if (p > amp) { amp = p; col = accent; } }
-      if (tl.isSel) { const p = 0.14 + Math.sin(t * 3.6) * 0.06; if (p > amp) { amp = p; col = accentStrong; } }
-      if (tl.isStrike) { const p = 0.55 + Math.sin(t * 34) * 0.25; if (p > amp) { amp = p; col = white; } }
+      // Emissive layer only for hits, captures and income hops.
+      let amp = 0, col = danger;
       if (tl.hit > 0) { const p = tl.hit * 0.9; if (p > amp) { amp = p; col = danger; } }
       if (tl.flash > 0) { const p = tl.flash * 1.15; if (p > amp) { amp = p; col = tl.flashColor; } }
       tl.mat.emissive.copy(col);
@@ -253,6 +306,26 @@ export function createScene(host, opts = {}) {
       const s = 0.5 + rg.t * 2.7;
       rg.m.scale.set(s, s, 1);
       rg.m.material.opacity = 1 - rg.t;
+    }
+    for (let i = travels.length - 1; i >= 0; i--) {
+      const tr = travels[i];
+      tr.t += dt;
+      if (tr.t < 0) continue;
+      const u = Math.min(1, tr.t / tr.dur);
+      const tw = 1 - 0.35 * u;
+      tr.m.visible = true;
+      tr.m.position.set(
+        tr.a.cx + (tr.b.cx - tr.a.cx) * u + tr.nx * tr.off * tw,
+        20 + Math.sin(Math.PI * u) * 24 + tr.a.topY * (1 - u) + tr.b.topY * u,
+        tr.a.cz + (tr.b.cz - tr.a.cz) * u + tr.nz * tr.off * tw
+      );
+      tr.m.rotation.y = u * 9 + tr.phase;
+      tr.m.scale.setScalar(0.9 + Math.sin(Math.PI * u) * 0.25);
+      if (u >= 1) {
+        scene.remove(tr.m);
+        tr.mat.dispose();
+        travels.splice(i, 1);
+      }
     }
 
     placeCamera();

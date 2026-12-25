@@ -264,9 +264,9 @@ export function connectRoom(app, roomId, opts = {}) {
     drawGame();
   }
 
-  function drawGame(lastFrom) {
+  function drawGame(lastFrom, moves) {
     renderGameScreen(app, st, {
-      myId, selected, note, allowAgain: false, onCancel: cancelSel, lastFrom,
+      myId, selected, note, allowAgain: false, onCancel: cancelSel, lastFrom, moves,
       title: st.label || opts.label || "Online",
     });
     app.querySelector("#btnLeave").onclick = leave;
@@ -286,7 +286,7 @@ export function connectRoom(app, roomId, opts = {}) {
         if (selected !== null && st.owners[selected] !== myId) selected = null;
         const lf = pendingFrom;
         pendingFrom = null;
-        drawGame(lf);
+        drawGame(lf, m.moves);
       }
     } else if (m.type === "error") {
       note = m.message;

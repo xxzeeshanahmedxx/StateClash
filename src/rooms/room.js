@@ -102,6 +102,7 @@ export class GameRoom {
       income(gs, Date.now());
       const res = attack(gs, userId, msg.from | 0, msg.to | 0);
       if (!res.ok) return this.send(ws, { type: "error", message: res.error });
+      (this.pendingMoves || (this.pendingMoves = [])).push({ from: msg.from | 0, to: msg.to | 0 });
       await this.afterChange();
     }
   }
@@ -112,7 +113,11 @@ export class GameRoom {
 
   broadcast() {
     if (!this.gs) return;
-    const data = JSON.stringify({ type: "state", state: this.gs });
+    const moves = this.pendingMoves || [];
+    this.pendingMoves = null;
+    const msg = { type: "state", state: this.gs };
+    if (moves.length) msg.moves = moves;
+    const data = JSON.stringify(msg);
     for (const ws of this.sockets) { try { ws.send(data); } catch {} }
   }
 
@@ -133,7 +138,11 @@ export class GameRoom {
     if (this.tickN % 3 === 0) {
       for (const p of gs.players) {
         if (!p.bot || gs.status !== "playing") continue;
-        if (botAct(gs, p.id, p.difficulty || "normal")) changed = true;
+        const r = botAct(gs, p.id, p.difficulty || "normal");
+        if (r) {
+          changed = true;
+          (this.pendingMoves || (this.pendingMoves = [])).push({ from: r.from, to: r.to });
+        }
       }
     }
     if (changed || gs.status !== "playing") await this.afterChange();

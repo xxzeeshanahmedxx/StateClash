@@ -69,6 +69,27 @@ function ringBurst(layer, x, y, color) {
   setTimeout(() => { if (ring.isConnected) ring.remove(); }, 1000);
 }
 
+// SVG fallback: little troop dots marching from the attacker to the target.
+function flyDots(layer, map, from, to, color) {
+  const a = map.states[from], b = map.states[to];
+  if (!a || !b || from === to) return;
+  for (let k = 0; k < 3; k++) {
+    const dot = document.createElement("i");
+    dot.className = "fx-move";
+    dot.style.setProperty("--c", color || "#fff");
+    layer.appendChild(dot);
+    const anim = dot.animate(
+      [
+        { left: a.x + "%", top: a.y + "%", opacity: 1 },
+        { left: b.x + "%", top: b.y + "%", opacity: 1 },
+      ],
+      { duration: 420, delay: k * 55, easing: "ease-in-out", fill: "both" }
+    );
+    anim.onfinish = () => dot.remove();
+    setTimeout(() => { if (dot.isConnected) dot.remove(); }, 900);
+  }
+}
+
 function overlayHtml(won, allowAgain) {
   return `<div class="overlay ${won ? "win" : "lose"}" data-key="${won ? "win" : "lose"}"><div class="panel result-panel">
       <div class="result-icon">${icon(won ? "trophy" : "flag", 32)}</div>
@@ -122,8 +143,13 @@ function patchGameScreen(game, st, view, map) {
   const ini = me ? initialOf(nameText) : "";
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
 
-  const events = { captures: [], hits: [], pluses: [] };
-  const targets = [];
+  const events = { captures: [], hits: [], pluses: [], moves: [] };
+  if (Array.isArray(view.moves)) events.moves.push(...view.moves);
+  const hasStrike = view.strike !== null && view.strike !== undefined;
+  if (hasStrike && view.lastFrom !== null && view.lastFrom !== undefined && game._strikeMove !== view.strike) {
+    events.moves.push({ from: view.lastFrom, to: view.strike });
+  }
+  game._strikeMove = hasStrike ? view.strike : null;
   const colors = [];
 
   const paths = game.querySelectorAll(".tile");
@@ -145,9 +171,7 @@ function patchGameScreen(game, st, view, map) {
       fx.setAttribute("fill", isNeutral ? "url(#tHatch)" : "url(#tShade)");
       p._n = isNeutral;
     }
-    const isTarget = selected !== null && selected !== undefined && owner !== myId;
-    targets.push(isTarget);
-    const flags = [["sel", i === selected], ["target", isTarget], ["strike", i === view.strike]];
+    const flags = [["sel", i === selected], ["strike", i === view.strike]];
     for (const [name, want] of flags) if (p.classList.contains(name) !== want) p.classList.toggle(name, want);
     const label = `Division ${i + 1}, ${troops} troops`;
     if (p.getAttribute("aria-label") !== label) p.setAttribute("aria-label", label);
@@ -196,10 +220,15 @@ function patchGameScreen(game, st, view, map) {
     overlay.remove();
   }
 
+  // SVG fallback convoy (the 3D scene animates its own).
+  if (!game._scene || game._scene.dead) {
+    for (const mv of events.moves) flyDots(layer, map, mv.from, mv.to, colorFor(st, st.owners[mv.from]));
+  }
+
   const snap = {
     owners: states.map((_, i) => st.owners[i]),
     troops: states.map((_, i) => st.troops[i]),
-    colors, targets, selected: selected ?? null, strike: view.strike ?? null, events,
+    colors, selected: selected ?? null, strike: view.strike ?? null, events,
   };
   game._snap = snap;
   if (game._scene && !game._scene.dead) { try { game._scene.update(snap); } catch {} }
@@ -220,10 +249,8 @@ function mountGameScreen(root, st, view, map, playersKey) {
     return `<line class="lane" x1="${(p1.x * map.w / 100).toFixed(1)}" y1="${(p1.y * map.h / 100).toFixed(1)}" x2="${(p2.x * map.w / 100).toFixed(1)}" y2="${(p2.y * map.h / 100).toFixed(1)}"></line>`;
   }).join("");
 
-  const isSel = selected !== null && selected !== undefined;
   const regions = states.map((s, i) => {
-    const isTarget = isSel && st.owners[i] !== myId;
-    return `<path class="tile${st.owners[i] === null ? " neutral" : ""}${i === selected ? " sel" : ""}${isTarget ? " target" : ""}${i === view.strike ? " strike" : ""}" data-i="${i}" d="${s.d}" style="--c:${colorFor(st, st.owners[i])}" aria-label="Division ${i + 1}, ${st.troops[i]} troops"></path>`;
+    return `<path class="tile${st.owners[i] === null ? " neutral" : ""}${i === selected ? " sel" : ""}${i === view.strike ? " strike" : ""}" data-i="${i}" d="${s.d}" style="--c:${colorFor(st, st.owners[i])}" aria-label="Division ${i + 1}, ${st.troops[i]} troops"></path>`;
   }).join("");
 
   const fx = states.map((s, i) =>
@@ -295,10 +322,9 @@ function mountGameScreen(root, st, view, map, playersKey) {
       owners: states.map((_, i) => st.owners[i]),
       troops: states.map((_, i) => st.troops[i]),
       colors: snapColors,
-      targets: states.map((_, i) => isSel && st.owners[i] !== myId),
       selected: selected ?? null,
       strike: view.strike ?? null,
-      events: { captures: [], hits: [], pluses: [] },
+      events: { captures: [], hits: [], pluses: [], moves: [] },
     };
     if (can3d()) {
       // Hide the SVG board before the first paint so it never flashes while

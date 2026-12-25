@@ -13,7 +13,7 @@ export function startSolo(app, { theme, difficulty, map }) {
     { id: "b3", name: "Bot Ash", bot: true, difficulty, team: null },
   ];
   const st = createGame({ players, theme, map, mode: "ffa", label: "Solo" });
-  let selected = null, note = "", saved = false, tickN = 0, timer = null, striking = null, strikeTimer = null, lastFrom = null;
+  let selected = null, note = "", saved = false, tickN = 0, timer = null, striking = null, strikeTimer = null, lastFrom = null, pendingMoves = [];
 
   const stop = () => {
     if (timer) clearInterval(timer);
@@ -50,8 +50,10 @@ export function startSolo(app, { theme, difficulty, map }) {
   function draw() {
     const from = lastFrom;
     lastFrom = null;
+    const moves = pendingMoves;
+    pendingMoves = [];
     renderGameScreen(app, st, {
-      myId, selected, note, allowAgain: true, strike: striking, onCancel: cancelSel, lastFrom: from,
+      myId, selected, note, allowAgain: true, strike: striking, onCancel: cancelSel, lastFrom: from, moves,
       title: `Solo · ${difficulty[0].toUpperCase()}${difficulty.slice(1)}`,
     });
     app.querySelector("#btnLeave").onclick = leave;
@@ -76,9 +78,10 @@ export function startSolo(app, { theme, difficulty, map }) {
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
     } else {
-      // Hold the result for a beat so the target flashes before the attack lands.
+      // Hold the result while the troops march over, so the flash lands on arrival.
       const from = selected;
       striking = i;
+      lastFrom = from;
       draw();
       strikeTimer = setTimeout(() => {
         strikeTimer = null;
@@ -91,7 +94,7 @@ export function startSolo(app, { theme, difficulty, map }) {
         if (st.status === "ended") save();
         draw();
         if (st.status === "ended") stop();
-      }, 170);
+      }, 420);
       return;
     }
     draw();
@@ -111,10 +114,17 @@ export function startSolo(app, { theme, difficulty, map }) {
     if (++tickN % 2 === 0) {
       const bots = players.filter((p) => p.bot);
       const bot = bots[(tickN / 2 - 1) % bots.length];
-      if (st.status === "playing" && botAct(st, bot.id, bot.difficulty)) {
-        changed = true;
-        // Hard bots press the advantage with one extra move when they can.
-        if (bot.difficulty === "hard" && st.status === "playing" && botAct(st, bot.id, bot.difficulty)) changed = true;
+      if (st.status === "playing" && bot.difficulty) {
+        const r = botAct(st, bot.id, bot.difficulty);
+        if (r) {
+          changed = true;
+          pendingMoves.push({ from: r.from, to: r.to });
+          // Hard bots press the advantage with one extra move when they can.
+          if (bot.difficulty === "hard" && st.status === "playing") {
+            const r2 = botAct(st, bot.id, bot.difficulty);
+            if (r2) pendingMoves.push({ from: r2.from, to: r2.to });
+          }
+        }
       }
     }
     // Losing every division ends the match at once, with the leading bot as winner.
