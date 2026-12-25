@@ -123,17 +123,6 @@
   height: calc(140px + env(safe-area-inset-bottom));
   z-index: 2;
 }
-.dock-halo {
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  width: 200px;
-  height: 136px;
-  transform: translateX(-50%);
-  background: radial-gradient(closest-side, rgba(var(--accent-rgb), .34), rgba(var(--accent-rgb), .10) 52%, transparent 76%);
-  pointer-events: none;
-}
-
 .dock-btn {
   position: absolute;
   margin: 0;
@@ -170,20 +159,12 @@
   border-radius: 30px 30px 0 0;
   background: linear-gradient(180deg, var(--dock-a) 0%, var(--dock-b) 46%, var(--dock-c) 100%);
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, .20),
     inset 0 3px 0 rgba(0, 0, 0, .22),
-    inset 0 0 0 1.5px rgba(var(--accent-rgb), .26);
+    inset 0 0 0 1.5px rgba(var(--accent-rgb), .22);
   overflow: hidden;
 }
 .dock-left { left: 0; padding-right: 21%; }
 .dock-right { right: 0; padding-left: 21%; }
-.dock-side::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(110% 120% at 50% 0%, rgba(255, 255, 255, .16), transparent 58%);
-}
 .dock-side:hover { filter: brightness(1.13); }
 .dock-side:active { filter: brightness(.9); }
 .dock-side:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -5px; border-radius: 26px 26px 0 0; }
@@ -235,32 +216,18 @@
   gap: 4px;
   padding: 10px 6px 0;
   border-radius: 50% 50% 0 0 / 72px 72px 0 0;
-  background: radial-gradient(120% 95% at 32% 12%, var(--dock-shine) 0%, var(--metal-top) 38%, var(--metal-bot) 100%);
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, .9),
-    inset 0 5px 0 rgba(255, 255, 255, .45),
-    inset 0 -12px 20px rgba(0, 0, 0, .16);
+  background: linear-gradient(180deg, var(--metal-top), var(--metal-bot));
+  box-shadow: inset 0 -10px 16px rgba(0, 0, 0, .14);
   overflow: hidden;
   transition: transform .12s ease, box-shadow .12s ease;
 }
 .dock-main:focus-visible .dock-face {
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 255, 255, .9),
-    inset 0 5px 0 rgba(255, 255, 255, .45),
-    inset 0 -12px 20px rgba(0, 0, 0, .16),
-    0 0 0 3px var(--accent-strong);
+  box-shadow: inset 0 -10px 16px rgba(0, 0, 0, .14), 0 0 0 3px var(--accent-strong);
 }
 .dock-main:active .dock-face { transform: translateY(3px); }
-.dock-face::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(70% 60% at 50% 0%, rgba(255, 255, 255, .38), transparent 70%);
-}
 .dock-main .dock-icon {
   color: var(--accent-ink);
-  filter: drop-shadow(0 2px 0 rgba(255, 255, 255, .35)) drop-shadow(0 3px 4px rgba(0, 0, 0, .25));
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .18));
 }
 
 .dock-text {

@@ -1,4 +1,4 @@
-import { icon, brandMark } from "../icons.js";
+import { icon, iconFilled, brandMark } from "../icons.js";
 
 export function renderMenu(app) {
   const sc = window.sc;
@@ -16,18 +16,17 @@ export function renderMenu(app) {
     </div>
 
     <nav class="mode-dock" aria-label="Game modes">
-      <div class="dock-halo" aria-hidden="true"></div>
       <button class="dock-btn dock-side dock-left quick" id="quick" type="button" aria-label="Quick match — play real players">
-        <span class="dock-icon">${icon("zap", 28)}</span>
+        <span class="dock-icon">${iconFilled("zap", 28)}</span>
         <span class="dock-text"><b>Quick match</b></span>
       </button>
       <button class="dock-btn dock-side dock-right custom" id="custom" type="button" aria-label="Custom room — invite friends">
-        <span class="dock-icon">${icon("users", 28)}</span>
+        <span class="dock-icon">${iconFilled("users", 28)}</span>
         <span class="dock-text"><b>Custom room</b></span>
       </button>
       <button class="dock-btn dock-main" id="soloTile" type="button" aria-label="Solo battle — you vs 3 bots">
         <span class="dock-face">
-          <span class="dock-icon">${icon("target", 38)}</span>
+          <span class="dock-icon">${iconFilled("target", 38)}</span>
           <span class="dock-text"><b>Solo battle</b></span>
         </span>
       </button>

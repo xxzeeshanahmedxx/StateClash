@@ -26,6 +26,23 @@ export function icon(name, size = 20, cls = "") {
   return `<svg class="${klass}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 }
 
+// Solid versions for buttons and tiles that should read as filled shapes.
+const SOLID_PATHS = {
+  "zap": '<path d="M13.6 1.7 3.7 13.4c-.4.5 0 1.3.7 1.3h5.3l-1.5 6.9c-.1.6.6 1 1 .5l9.9-11.7c.4-.5 0-1.3-.7-1.3h-5.3l1.5-6.9c.1-.6-.6-1-1-.5z"/>',
+  "users": '<circle cx="9" cy="7" r="4"/><path d="M9 13c-4.4 0-8 2.3-8 5.2V19c0 .7.6 1.3 1.3 1.3h13.4c.7 0 1.3-.6 1.3-1.3v-.8C17 15.3 13.4 13 9 13z"/><circle cx="17.5" cy="8" r="3"/><path d="M17.5 13c-.9 0-1.8.2-2.6.4 1.8 1.2 3.1 3 3.1 5.3v1.6h3.7c.7 0 1.3-.6 1.3-1.3v-.6c0-2.5-2.5-5.4-5.5-5.4z"/>',
+  "target": '<path fill-rule="evenodd" d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm0 3a8 8 0 1 1 0 16 8 8 0 0 1 0-16zM12 6.4a5.6 5.6 0 1 0 0 11.2 5.6 5.6 0 0 0 0-11.2zm0 2.2a3.4 3.4 0 1 1 0 6.8 3.4 3.4 0 0 1 0-6.8zM12 10.1a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z"/>',
+};
+
+export function iconFilled(name, size = 20, cls = "") {
+  const solid = SOLID_PATHS[name];
+  const body = solid || PATHS[name] || "";
+  const paint = solid
+    ? 'fill="currentColor" stroke="none"'
+    : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  const klass = cls ? "icon " + cls : "icon";
+  return `<svg class="${klass}" width="${size}" height="${size}" viewBox="0 0 24 24" ${paint} aria-hidden="true">${body}</svg>`;
+}
+
 const SWORDS =
   '<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>' +
   '<line x1="13" y1="19" x2="19" y2="13"/>' +
