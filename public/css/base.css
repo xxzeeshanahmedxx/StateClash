@@ -422,3 +422,56 @@ input:focus, select:focus {
     transition-duration: .001ms !important;
   }
 }
+
+/* ---------- Connection status toast ---------- */
+.conn-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translate(-50%, 16px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: calc(100vw - 24px);
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 2px solid rgba(0, 0, 0, .55);
+  background: #1d1614;
+  color: #fff;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .5), 0 12px 26px rgba(0, 0, 0, .45);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+}
+.conn-toast.show { opacity: 1; visibility: visible; transform: translate(-50%, 0); pointer-events: auto; }
+.conn-spin {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .28);
+  border-top-color: var(--accent);
+  animation: connSpin .8s linear infinite;
+}
+.conn-toast.err .conn-spin { animation: none; border-top-color: #ff6b61; border-color: #ff6b61; }
+@keyframes connSpin { to { transform: rotate(360deg); } }
+.conn-txt { flex: 1; min-width: 0; }
+.conn-actions { display: flex; gap: 6px; flex: none; }
+.conn-actions:empty { display: none; }
+.conn-actions button {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 2px solid rgba(0, 0, 0, .5);
+  background: var(--accent);
+  color: #20130a;
+  cursor: pointer;
+}
+.conn-actions button.secondary { background: #3b2d2a; color: #fff; }

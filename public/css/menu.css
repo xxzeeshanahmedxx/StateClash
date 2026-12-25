@@ -507,6 +507,19 @@
 .team-tag.team-0 { color: var(--team0); background: rgba(var(--accent-rgb), .12); border-color: rgba(var(--accent-rgb), .32); }
 .team-tag.team-1 { color: #9fc6ff; background: rgba(96, 165, 250, .12); border-color: rgba(96, 165, 250, .3); }
 .lobby-cta { margin-top: 16px; }
+.p-offline {
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: rgba(0, 0, 0, .18);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.p-slot.p-off { opacity: .62; }
 .waiting {
   display: flex;
   align-items: center;

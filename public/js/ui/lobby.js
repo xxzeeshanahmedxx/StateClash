@@ -165,15 +165,176 @@ export function connectRoom(app, roomId, opts = {}) {
   const sc = window.sc;
   const myId = "u" + sc.user.id;
   let ws = null, st = null, selected = null, note = "", finished = false, pendingFrom = null;
+  let online = null, reconnecting = false, everState = false, retry = 0;
+  let retryTimer = null, pingTimer = null, lastSeen = 0, banner = null, bannerText = null;
 
-  const cleanup = () => { finished = true; try { ws && ws.close(); } catch {} };
+  const clearTimers = () => {
+    clearTimeout(retryTimer); retryTimer = null;
+    clearInterval(pingTimer); pingTimer = null;
+  };
+  const cleanup = () => {
+    finished = true;
+    clearTimers();
+    const sock = ws; ws = null;
+    if (sock) {
+      sock.onopen = sock.onmessage = sock.onclose = sock.onerror = null;
+      try { sock.close(); } catch {}
+    }
+    banner?.remove(); banner = null; bannerText = null;
+    window.removeEventListener("online", onOnline);
+    document.removeEventListener("visibilitychange", onVisible);
+  };
   sc.cleanup = cleanup;
   const leave = () => { cleanup(); sc.cleanup = null; sc.showMenu(); };
+
+  function ensureBanner() {
+    if (banner) return;
+    banner = document.createElement("div");
+    banner.className = "conn-toast";
+    banner.setAttribute("role", "status");
+    banner.innerHTML = `<span class="conn-spin"></span><span class="conn-txt"></span><span class="conn-actions"></span>`;
+    document.body.appendChild(banner);
+    bannerText = banner.querySelector(".conn-txt");
+  }
+  function showBanner(text, actions) {
+    ensureBanner();
+    bannerText.textContent = text;
+    const box = banner.querySelector(".conn-actions");
+    box.innerHTML = "";
+    if (actions === "retry") {
+      const b = document.createElement("button");
+      b.textContent = "Retry";
+      b.onclick = () => { retry = 0; hideBanner(); open(); };
+      box.appendChild(b);
+      const m = document.createElement("button");
+      m.textContent = "Menu";
+      m.className = "secondary";
+      m.onclick = () => { cleanup(); sc.cleanup = null; sc.showMenu(); };
+      box.appendChild(m);
+    } else if (actions === "leave") {
+      const l = document.createElement("button");
+      l.textContent = "Leave";
+      l.className = "secondary";
+      l.onclick = leave;
+      box.appendChild(l);
+    }
+    banner.classList.add("show");
+    banner.classList.toggle("err", actions === "retry");
+  }
+  function hideBanner() { banner?.classList.remove("show"); }
+
+  function sendMsg(msg) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+    try { ws.send(JSON.stringify(msg)); return true; } catch { return false; }
+  }
+
+  function startPing() {
+    clearInterval(pingTimer);
+    lastSeen = Date.now();
+    pingTimer = setInterval(() => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      if (Date.now() - lastSeen > 25000) { dropSocket(); return; }
+      try { ws.send(JSON.stringify({ type: "ping" })); } catch { dropSocket(); }
+    }, 10000);
+  }
+
+  function dropSocket() {
+    const sock = ws; ws = null;
+    if (sock) {
+      sock.onopen = sock.onmessage = sock.onclose = sock.onerror = null;
+      try { sock.close(); } catch {}
+    }
+    onDrop();
+  }
+
+  function onDrop() {
+    if (finished) return;
+    clearInterval(pingTimer); pingTimer = null;
+    reconnecting = true;
+    selected = null; pendingFrom = null;
+    if (!everState && retry >= 3) {
+      reconnecting = false;
+      showBanner("Couldn't connect to the match", "retry");
+      return;
+    }
+    if (everState) showBanner("Connection lost — reconnecting…", "leave");
+    else showBanner("Connecting…");
+    const delay = everState ? Math.min(8000, 500 * Math.pow(1.7, retry)) : Math.min(1500, 350 * (retry + 1));
+    retry++;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(open, delay);
+  }
+
+  function onOnline() {
+    if (finished || !reconnecting) return;
+    clearTimeout(retryTimer); retryTimer = null;
+    open();
+  }
+  function onVisible() { if (document.visibilityState === "visible") onOnline(); }
+
+  function open() {
+    if (finished) return;
+    clearTimeout(retryTimer); retryTimer = null;
+    clearInterval(pingTimer); pingTimer = null;
+    const old = ws;
+    if (old) {
+      old.onopen = old.onmessage = old.onclose = old.onerror = null;
+      try { old.close(); } catch {}
+    }
+    let sock;
+    try { sock = new WebSocket(wsUrl("/api/ws/room/" + roomId)); } catch { ws = null; onDrop(); return; }
+    ws = sock;
+    sock.onopen = () => {
+      if (sock !== ws || finished) return;
+      retry = 0;
+      startPing();
+    };
+    sock.onmessage = (ev) => {
+      if (sock !== ws || finished) return;
+      lastSeen = Date.now();
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      if (m.type === "pong") return;
+      if (m.type === "presence") {
+        online = new Set(m.online || []);
+        if (st && st.status === "lobby") drawLobby();
+        return;
+      }
+      if (m.type === "state") {
+        st = m.state;
+        const wasReconnect = reconnecting;
+        everState = true;
+        reconnecting = false;
+        retry = 0;
+        hideBanner();
+        if (wasReconnect) { selected = null; pendingFrom = null; }
+        if (st.status === "lobby") { note = ""; drawLobby(); }
+        else {
+          if (selected !== null && st.owners[selected] !== myId) selected = null;
+          const lf = pendingFrom;
+          pendingFrom = null;
+          drawGame(lf, m.moves);
+        }
+      } else if (m.type === "error") {
+        note = m.message;
+        if (st && st.status === "lobby") drawLobby();
+        else if (st) drawGame();
+      }
+    };
+    sock.onclose = () => {
+      if (sock !== ws || finished) return;
+      ws = null;
+      onDrop();
+    };
+    sock.onerror = () => {};
+  }
+
+  window.addEventListener("online", onOnline);
+  document.addEventListener("visibilitychange", onVisible);
 
   function drawLobby() {
     const isHost = st.hostId === myId;
     const isTeams = st.mode === "teams";
-        const capacity = isTeams ? Math.max(2, (st.teamSize || 2) * 2) : 6;
+    const capacity = isTeams ? Math.max(2, (st.teamSize || 2) * 2) : 6;
 
     const slots = st.players.map((p, idx) => {
       const color = isTeams && p.team !== null && p.team !== undefined
@@ -182,13 +343,14 @@ export function connectRoom(app, roomId, opts = {}) {
       const teamTag = isTeams && p.team !== null && p.team !== undefined
         ? `<span class="team-tag team-${p.team}">Team ${p.team + 1}</span>`
         : "";
-      return `<div class="p-slot">
+      const offlineTag = online && !online.has(p.id) ? `<span class="p-offline">Offline</span>` : "";
+      return `<div class="p-slot${offlineTag ? " p-off" : ""}">
         <span class="p-avatar" style="--c:${color}">${esc(initial(p.name))}</span>
         <div class="p-meta">
           <span class="p-name">${esc(p.name)}${p.id === myId ? ' <span class="you-tag">You</span>' : ""}</span>
           ${p.id === st.hostId ? `<span class="p-host">${icon("crown", 12)} Host</span>` : ""}
         </div>
-        ${teamTag}
+        ${offlineTag}${teamTag}
       </div>`;
     }).join("") + Array.from({ length: Math.max(0, capacity - st.players.length) }, () =>
       `<div class="p-slot empty"><span class="p-avatar empty-avatar">+</span><span class="p-name">Open slot</span></div>`
@@ -205,7 +367,7 @@ export function connectRoom(app, roomId, opts = {}) {
           <span class="setup-label">Room code</span>
           <div class="code-banner">
             <span class="code-text">${esc(st.code)}</span>
-            <button class="icon-btn square" id="copyCode" title="Copy code" aria-label="Copy room code">${icon("copy", 18)}</button>
+            <button class="icon-btn square" id="copyCode" title="Copy room code" aria-label="Copy room code">${icon("copy", 18)}</button>
           </div>
           <p class="room-hint">Share this code with friends so they can join.</p>
         </div>` : ""}
@@ -236,11 +398,14 @@ export function connectRoom(app, roomId, opts = {}) {
       } catch {}
     };
     const startBtn = app.querySelector("#start");
-    if (startBtn) startBtn.onclick = () => { note = ""; ws.send(JSON.stringify({ type: "start" })); };
+    if (startBtn) startBtn.onclick = () => {
+      note = "";
+      if (!sendMsg({ type: "start" })) { note = "Reconnecting…"; drawLobby(); }
+    };
   }
 
   function pick(i) {
-    if (!st || st.status !== "playing") return;
+    if (!st || st.status !== "playing" || reconnecting) return;
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
@@ -251,8 +416,11 @@ export function connectRoom(app, roomId, opts = {}) {
     } else if (st.owners[i] === myId) {
       selected = st.troops[i] > 1 ? i : null;
     } else {
+      if (!sendMsg({ type: "attack", from: selected, to: i })) {
+        note = "Reconnecting…";
+        return;
+      }
       pendingFrom = selected;
-      ws.send(JSON.stringify({ type: "attack", from: selected, to: i }));
       selected = null;
     }
     drawGame();
@@ -275,35 +443,5 @@ export function connectRoom(app, roomId, opts = {}) {
     app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
-  ws = new WebSocket(wsUrl("/api/ws/room/" + roomId));
-  ws.onmessage = (ev) => {
-    if (finished) return;
-    let m; try { m = JSON.parse(ev.data); } catch { return; }
-    if (m.type === "state") {
-      st = m.state;
-      if (st.status === "lobby") { note = ""; drawLobby(); }
-      else {
-        if (selected !== null && st.owners[selected] !== myId) selected = null;
-        const lf = pendingFrom;
-        pendingFrom = null;
-        drawGame(lf, m.moves);
-      }
-    } else if (m.type === "error") {
-      note = m.message;
-      if (st && st.status === "lobby") drawLobby();
-      else if (st) drawGame();
-    }
-  };
-  ws.onclose = () => {
-    if (finished) return;
-    cleanup();
-    sc.cleanup = null;
-    app.innerHTML = `<div class="panel narrow queue-screen">
-      <div class="queue-orb"><div class="spinner" style="animation:none;border-top-color:var(--muted)"></div></div>
-      <h2>Disconnected</h2>
-      <p class="sub">The connection to the room was lost.</p>
-      <div class="center"><button id="ok">Back to menu</button></div>
-    </div>`;
-    app.querySelector("#ok").onclick = () => sc.showMenu();
-  };
+  open();
 }

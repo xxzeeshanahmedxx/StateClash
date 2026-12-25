@@ -11,6 +11,7 @@ export class GameRoom {
     this.env = env;
     this.gs = null;
     this.sockets = new Set();
+    this.online = new Map();
     this.timer = null;
     this.tickN = 0;
     this.state.blockConcurrencyWhile(async () => {
@@ -71,18 +72,50 @@ export class GameRoom {
     const [client, server] = Object.values(pair);
     server.accept();
     this.sockets.add(server);
-    server.addEventListener("close", () => this.sockets.delete(server));
-    server.addEventListener("error", () => this.sockets.delete(server));
+    this.online.set(userId, (this.online.get(userId) || 0) + 1);
+    let gone = false;
+    const off = () => {
+      if (gone) return;
+      gone = true;
+      this.sockets.delete(server);
+      const n = (this.online.get(userId) || 1) - 1;
+      if (n > 0) this.online.set(userId, n); else this.online.delete(userId);
+      this.onGone();
+    };
+    server.addEventListener("close", off);
+    server.addEventListener("error", off);
     server.addEventListener("message", (ev) => this.onMessage(userId, server, ev.data));
     this.send(server, { type: "state", state: gs, you: userId });
     this.broadcast();
+    this.broadcastPresence();
     if (gs.status === "playing") this.ensureTimer();
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // Someone dropped: hand the lobby to a live player if the host left, and
+  // tell everyone who is still connected.
+  onGone() {
+    const gs = this.gs;
+    if (gs && gs.status === "lobby" && gs.hostId && !this.online.has(gs.hostId)) {
+      const next = gs.players.find((p) => !p.bot && this.online.has(p.id));
+      if (next) {
+        gs.hostId = next.id;
+        this.persist().catch(() => {});
+        this.broadcast();
+      }
+    }
+    this.broadcastPresence();
+  }
+
+  broadcastPresence() {
+    const data = JSON.stringify({ type: "presence", online: [...this.online.keys()] });
+    for (const ws of this.sockets) { try { ws.send(data); } catch {} }
   }
 
   async onMessage(userId, ws, raw) {
     let msg;
     try { msg = JSON.parse(raw); } catch { return; }
+    if (msg.type === "ping") return this.send(ws, { type: "pong" });
     const gs = this.gs;
     if (!gs) return;
     if (msg.type === "start") {
@@ -92,7 +125,6 @@ export class GameRoom {
       gs.label = gs.mode === "teams" ? "Custom Team Up" : "Custom FFA";
       this.gs = this.freshGame(gs.players);
       await this.persist();
-      if (gs.code) await this.env.DB.prepare("DELETE FROM rooms WHERE code = ?").bind(gs.code).run().catch(() => {});
       this.broadcast();
       this.ensureTimer();
       return;
@@ -149,7 +181,7 @@ export class GameRoom {
   }
 
   async afterChange() {
-    await this.persist();
+    try { await this.persist(); } catch {}
     this.broadcast();
     if (this.gs.status === "ended") await this.finish();
   }
