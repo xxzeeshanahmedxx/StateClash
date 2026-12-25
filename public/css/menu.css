@@ -786,12 +786,12 @@ C:\Users\z
 /* ---------- Home menu additions ---------- */
 .home-card {
   width: min(100%, 340px);
-  margin-top: 18px;
+  margin-top: 44px;
   padding: 14px;
   border-radius: 18px;
-  border: 1px solid var(--stroke-strong);
-  outline: 1px solid rgba(var(--accent-rgb), .12);
-  outline-offset: 2px;
+  border: 1.5px solid var(--stroke-strong);
+  outline: 1px solid rgba(var(--accent-rgb), .28);
+  outline-offset: 3px;
   background: linear-gradient(180deg, rgba(var(--panel-rgb), .88), rgba(var(--panel-deep-rgb), .96));
   box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,.05);
 }
