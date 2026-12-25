@@ -1,10 +1,9 @@
-import { json, createUser, verifyUser, createSession, clearSessionCookie, getSessionUser, destroySession } from "./auth.js";
+import { json, createSession, clearSessionCookie, getSessionUser, destroySession } from "./auth.js";
 import { MatchQueue } from "./rooms/queue.js";
 import { GameRoom } from "./rooms/room.js";
 
 export { MatchQueue, GameRoom };
 
-const USER_RE = /^[A-Za-z0-9_]{3,20}$/;
 
 export default {
   async fetch(request, env) {
@@ -33,23 +32,9 @@ export default {
         return target.fetch(new Request("https://do/ws", { headers }));
       }
 
-      // ---- Auth ----
-      if (path === "/api/register" && request.method === "POST") {
-        const { username, password } = await request.json().catch(() => ({}));
-        if (!USER_RE.test(username || "")) return json({ error: "Username: 3-20 letters, numbers, _" }, 400);
-        if (typeof password !== "string" || password.length < 8) return json({ error: "Password must be 8+ characters" }, 400);
-        const u = await createUser(env, username, password);
-        if (u.error) return json({ error: u.error }, u.status);
-        const cookie = await createSession(env, u.id);
-        return json({ user: u }, 200, { "Set-Cookie": cookie });
-      }
-      if (path === "/api/login" && request.method === "POST") {
-        const { username, password } = await request.json().catch(() => ({}));
-        const u = await verifyUser(env, username || "", password || "");
-        if (!u) return json({ error: "Wrong username or password" }, 401);
-        const cookie = await createSession(env, u.id);
-        return json({ user: u }, 200, { "Set-Cookie": cookie });
-      }
+      // ---- Auth (Google only) ----
+      // Traditional email/password registration and login have been removed.
+
       if (path === "/api/logout" && request.method === "POST") {
         await destroySession(request, env);
         return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
