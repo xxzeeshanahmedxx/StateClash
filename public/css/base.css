@@ -214,7 +214,13 @@ body {
   }
 }
 
-a { color: var(--accent-strong); text-decoration: none; }
+@media (max-width: 519px) {
+  body {
+    min-height: 100dvh;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+}
 .icon { display: block; flex-shrink: 0; }
 
 h1, h2, h3 {
