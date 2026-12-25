@@ -163,8 +163,8 @@
     inset 0 0 0 1.5px rgba(var(--accent-rgb), .22);
   overflow: hidden;
 }
-.dock-left { left: 0; padding-right: 21%; }
-.dock-right { right: 0; padding-left: 21%; }
+.dock-left { left: 0; padding-right: 14%; }
+.dock-right { right: 0; padding-left: 14%; }
 .dock-side:hover { filter: brightness(1.13); }
 .dock-side:active { filter: brightness(.9); }
 .dock-side:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -5px; border-radius: 26px 26px 0 0; }
@@ -244,7 +244,7 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
 }
 .dock-main .dock-text b {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--accent-ink);
   text-shadow: 0 1px 0 rgba(255, 255, 255, .4);
 }
@@ -740,7 +740,7 @@
   color: var(--text-soft);
   text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
 }
-.dock-side .dock-text b { font-size: clamp(9.5px, 2.6vw, 11px); }","oldString">
+.dock-side .dock-text b { font-size: clamp(11px, 3vw, 13px); }","oldString">
 .dock-text b {
   font-family: var(--font-display);
   font-weight: 400;

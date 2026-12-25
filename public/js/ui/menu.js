@@ -17,16 +17,16 @@ export function renderMenu(app) {
 
     <nav class="mode-dock" aria-label="Game modes">
       <button class="dock-btn dock-side dock-left quick" id="quick" type="button" aria-label="Quick match — play real players">
-        <span class="dock-icon">${iconFilled("zap", 28)}</span>
+        <span class="dock-icon">${iconFilled("zap", 34)}</span>
         <span class="dock-text"><b>Quick</b></span>
       </button>
       <button class="dock-btn dock-side dock-right custom" id="custom" type="button" aria-label="Custom room — invite friends">
-        <span class="dock-icon">${iconFilled("users", 28)}</span>
+        <span class="dock-icon">${iconFilled("users", 34)}</span>
         <span class="dock-text"><b>Custom</b></span>
       </button>
       <button class="dock-btn dock-main" id="soloTile" type="button" aria-label="Solo battle — you vs 3 bots">
         <span class="dock-face">
-          <span class="dock-icon">${iconFilled("target", 38)}</span>
+          <span class="dock-icon">${iconFilled("target", 44)}</span>
           <span class="dock-text"><b>Solo</b></span>
         </span>
       </button>
