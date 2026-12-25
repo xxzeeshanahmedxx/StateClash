@@ -805,7 +805,7 @@ C:\Users\z
   gap: 12px;
   width: 100%;
   min-width: 0;
-  aspect-ratio: 16 / 10;
+  height: 200px;
   padding: 18px 16px;
   border-radius: 20px;
   border: 1px solid var(--stroke-strong);
