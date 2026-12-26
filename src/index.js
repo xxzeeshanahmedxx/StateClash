@@ -144,7 +144,7 @@ export default {
         const b = await request.json().catch(() => ({}));
         const mode = b.mode === "teams" ? "teams" : "ffa";
         const teamSize = [2, 3].includes(b.teamSize) ? b.teamSize : 2;
-        const theme = ["classic", "desert", "arctic", "volcanic", "neon"].includes(b.theme) ? b.theme : "classic";
+        const theme = ["classic", "volcanic", "arctic"].includes(b.theme) ? b.theme : "classic";
         const map = ["heartland", "wilds", "isles"].includes(b.map) ? b.map : "heartland";
         const keyRegions = !!b.keyRegions;
         const roomId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);

@@ -70,7 +70,7 @@ export class MatchQueue {
     const humans = group.map((g) => ({ id: g.userId, name: g.username, team: null }));
     const players = humans.concat(BOTS.slice(0, Math.max(1, 4 - humans.length)));
     const roomId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-    const themes = ["classic", "desert", "arctic", "volcanic", "neon"];
+    const themes = ["classic", "volcanic", "arctic"];
     const theme = themes[Math.floor(Math.random() * themes.length)];
     const maps = ["heartland", "wilds", "isles"];
     const map = maps[Math.floor(Math.random() * maps.length)];

@@ -1,4 +1,4 @@
-// Diorama 3D board: floating flat-shaded islands over a bobbing sea.
+﻿// Diorama 3D board: floating flat-shaded islands over a bobbing sea.
 // This module is the only board renderer; the HTML HUD, badges and the
 // transparent hit layer in map.js stay in charge of input and game chrome.
 import * as THREE from "../../vendor/three.module.min.js";
@@ -10,14 +10,10 @@ import * as THREE from "../../vendor/three.module.min.js";
 const PALETTES = {
   "classic:red": { landTint: "#7a5543", tintAmt: 0.15, sat: 0.74, lum: 0.87, neutral: "#6b574c", tokenTint: "#3b2620", tokenAmt: 0.24, sun: 0xffe4bc, hemiSky: 0xffe8d2, hemiGround: 0x4a2f28, shadow: 0.58, exposure: 1.0 },
   "classic:blue": { landTint: "#4f6c8e", tintAmt: 0.15, sat: 0.76, lum: 0.87, neutral: "#586a7d", tokenTint: "#26364a", tokenAmt: 0.24, sun: 0xfff2df, hemiSky: 0xe4f0ff, hemiGround: 0x2c3f56, shadow: 0.60, exposure: 1.0 },
-  "desert:red": { landTint: "#9a7148", tintAmt: 0.15, sat: 0.74, lum: 0.89, neutral: "#917a5f", tokenTint: "#49321f", tokenAmt: 0.22, sun: 0xffe2b4, hemiSky: 0xfff0d8, hemiGround: 0x6b4b32, shadow: 0.56, exposure: 1.0 },
-  "desert:blue": { landTint: "#95725a", tintAmt: 0.17, sat: 0.74, lum: 0.89, neutral: "#8b7969", tokenTint: "#3e2f24", tokenAmt: 0.22, sun: 0xffe8c4, hemiSky: 0xfff0e0, hemiGround: 0x65503f, shadow: 0.58, exposure: 1.0 },
-  "arctic:red": { landTint: "#a0b8cc", tintAmt: 0.17, sat: 0.68, lum: 0.94, neutral: "#98aec2", tokenTint: "#3e5468", tokenAmt: 0.22, sun: 0xf6fbff, hemiSky: 0xeef9ff, hemiGround: 0x6f8ca3, shadow: 0.52, exposure: 1.0 },
-  "arctic:blue": { landTint: "#8ca9c4", tintAmt: 0.17, sat: 0.70, lum: 0.94, neutral: "#86a1bb", tokenTint: "#354c66", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.56, exposure: 1.0 },
   "volcanic:red": { landTint: "#7a4438", tintAmt: 0.19, sat: 0.74, lum: 0.82, neutral: "#66403a", tokenTint: "#2c1511", tokenAmt: 0.28, sun: 0xffc49a, hemiSky: 0xffd6bd, hemiGround: 0x3d1a15, shadow: 0.62, exposure: 1.0 },
   "volcanic:blue": { landTint: "#6a4a52", tintAmt: 0.19, sat: 0.72, lum: 0.82, neutral: "#5b434d", tokenTint: "#241326", tokenAmt: 0.28, sun: 0xffd8c8, hemiSky: 0xffe2d8, hemiGround: 0x331c2c, shadow: 0.62, exposure: 1.0 },
-  "neon:red": { landTint: "#5547a8", tintAmt: 0.19, sat: 0.84, lum: 0.86, neutral: "#443a86", tokenTint: "#180f3d", tokenAmt: 0.28, sun: 0xe2d8ff, hemiSky: 0xefe4ff, hemiGround: 0x241a58, shadow: 0.54, exposure: 1.0 },
-  "neon:blue": { landTint: "#3f63b4", tintAmt: 0.19, sat: 0.84, lum: 0.86, neutral: "#3a5390", tokenTint: "#0e1d45", tokenAmt: 0.28, sun: 0xd8ebff, hemiSky: 0xe4f2ff, hemiGround: 0x172a5c, shadow: 0.54, exposure: 1.0 },
+  "arctic:red": { landTint: "#a0b8cc", tintAmt: 0.17, sat: 0.68, lum: 0.94, neutral: "#98aec2", tokenTint: "#3e5468", tokenAmt: 0.22, sun: 0xf6fbff, hemiSky: 0xeef9ff, hemiGround: 0x6f8ca3, shadow: 0.52, exposure: 1.0 },
+  "arctic:blue": { landTint: "#8ca9c4", tintAmt: 0.17, sat: 0.70, lum: 0.94, neutral: "#86a1bb", tokenTint: "#354c66", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.56, exposure: 1.0 },
 };
 
 function polyShape(d, gap, w, h) {
@@ -46,7 +42,7 @@ function makeTileTexture(themeKey) {
   c.width = c.height = size;
   const g = c.getContext("2d");
   if (!g) return null;
-  let seed = themeKey === "desert" ? 9127 : themeKey === "arctic" ? 4421 : themeKey === "volcanic" ? 6607 : themeKey === "neon" ? 8219 : 1337;
+  let seed = themeKey === "arctic" ? 4421 : themeKey === "volcanic" ? 6607 : 1337;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const wrap = (x, y, fn) => {
     for (let dx = -size; dx <= size; dx += size) {
@@ -59,11 +55,11 @@ function makeTileTexture(themeKey) {
   };
   // Clean, bright base so the tile colour stays vivid (a near-white map
   // multiplies with the tile colour instead of greying it).
-  const base = themeKey === "desert" ? "#faf4ea" : themeKey === "arctic" ? "#f5fafe" : themeKey === "neon" ? "#f4f2ff" : "#f7f3ec";
+  const base = themeKey === "arctic" ? "#f5fafe" : "#f7f3ec";
   g.fillStyle = base;
   g.fillRect(0, 0, size, size);
 
-  // Very soft tonal variation only — no dark blotches, so surfaces stay clean.
+  // Very soft tonal variation only â€” no dark blotches, so surfaces stay clean.
   for (let i = 0; i < 12; i++) {
     const x = rnd() * size, y = rnd() * size, r = 34 + rnd() * 66;
     wrap(x, y, (px, py) => {
@@ -77,28 +73,7 @@ function makeTileTexture(themeKey) {
     });
   }
 
-  if (themeKey === "desert") {
-    // Clean wind ripples in the sand: soft trough with a light crest.
-    g.lineCap = "round";
-    for (let k = 0; k < 18; k++) {
-      const y0 = (k + 0.5) * (size / 18) + (rnd() - 0.5) * 4;
-      const amp = 2.2 + rnd() * 2.8;
-      const ph = k * 1.7 + rnd() * 2;
-      for (let pass = 0; pass < 2; pass++) {
-        g.lineWidth = pass ? 1.3 : 2.0;
-        g.strokeStyle = pass
-          ? `rgba(255,248,228,${0.24 + rnd() * 0.12})`
-          : `rgba(120,82,42,${0.09 + rnd() * 0.05})`;
-        g.beginPath();
-        const off = pass ? 2.4 : 0;
-        for (let x = 0; x <= size; x += 6) {
-          const y = y0 + off + Math.sin((x / size) * Math.PI * 2 * 2 + ph) * amp;
-          x ? g.lineTo(x, y) : g.moveTo(x, y);
-        }
-        g.stroke();
-      }
-    }
-  } else if (themeKey === "arctic") {
+  if (themeKey === "arctic") {
     // Crisp frost cracks: slate line with a bright icy rim.
     g.lineCap = "round";
     g.lineJoin = "round";
@@ -165,29 +140,6 @@ function makeTileTexture(themeKey) {
       g.beginPath();
       g.arc(rnd() * size, rnd() * size, 0.6 + rnd() * 1.0, 0, Math.PI * 2);
       g.fill();
-    }
-  } else if (themeKey === "neon") {
-    // Synthwave grid: crisp bright lines with a soft glow and tiny node dots.
-    const cells = 8, stepN = size / cells;
-    g.lineCap = "square";
-    for (let pass = 0; pass < 2; pass++) {
-      g.strokeStyle = pass ? `rgba(255,255,255,${0.20})` : `rgba(36,24,86,${0.14})`;
-      g.lineWidth = pass ? 2.4 : 1.0;
-      g.beginPath();
-      for (let k = 0; k <= cells; k++) {
-        const p = k * stepN;
-        g.moveTo(0, p); g.lineTo(size, p);
-        g.moveTo(p, 0); g.lineTo(p, size);
-      }
-      g.stroke();
-    }
-    for (let ky = 0; ky <= cells; ky++) {
-      for (let kx = 0; kx <= cells; kx++) {
-        g.fillStyle = `rgba(255,255,255,${0.30 + rnd() * 0.16})`;
-        g.beginPath();
-        g.arc(kx * stepN, ky * stepN, 1.3, 0, Math.PI * 2);
-        g.fill();
-      }
     }
   } else {
     // Clean woven linen: crisp criss-cross threads with a subtle twill sheen.
@@ -644,3 +596,4 @@ export function createScene(host, opts = {}) {
 
   return handle;
 }
+
