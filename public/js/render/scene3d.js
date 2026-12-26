@@ -218,7 +218,7 @@ export function createScene(host, opts = {}) {
 
   const themeKey = opts.themeKey || "classic";
   const look = opts.appearance === "blue" ? "blue" : "red";
-  const motion = opts.reduceMotion ? 0 : 1;
+  // Motion is always on here: the OS/browser reduced-motion preference is ignored.
   const pal = PALETTES[`${themeKey}:${look}`] || PALETTES[`${themeKey}:red`] || PALETTES["classic:red"];
   const accent = new THREE.Color(opts.accent || "#ffc93c");
   const accentStrong = new THREE.Color(opts.accentStrong || "#ffe08a");
@@ -434,7 +434,7 @@ export function createScene(host, opts = {}) {
 
     for (const tl of tiles) {
       const k = THREE.MathUtils.clamp((now - tl.start) / 650, 0, 1);
-      const drop = -40 * motion * (1 - (1 - Math.pow(1 - k, 3)));
+      const drop = -40 * (1 - (1 - Math.pow(1 - k, 3)));
       const targetLift = hovered === tl.i ? 4 : 0;
       tl.lift += (targetLift - tl.lift) * Math.min(1, dt * 12);
       tl.flash = Math.max(0, tl.flash - dt / 0.55);
@@ -458,8 +458,8 @@ export function createScene(host, opts = {}) {
       tl.mat.emissiveIntensity = amp;
 
       tl.token.scale.setScalar(1 + hopArc * 0.2);
-      tl.token.position.y = tl.topY + 9.5 + Math.sin(t * 1.6 + tl.i * 0.9) * 1.1 * motion + hopArc * 5;
-      tl.token.rotation.z = Math.sin(t * 1.1 + tl.i) * 0.03 * motion;
+      tl.token.position.y = tl.topY + 9.5 + Math.sin(t * 1.6 + tl.i * 0.9) * 1.1 + hopArc * 5;
+      tl.token.rotation.z = Math.sin(t * 1.1 + tl.i) * 0.03;
     }
     for (let r = rings.length - 1; r >= 0; r--) {
       const rg = rings[r];

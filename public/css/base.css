@@ -450,13 +450,7 @@ input:focus, select:focus {
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
-  }
-}
+/* Animations are intentionally always on; the OS reduced-motion preference is ignored. */
 
 /* ---------- Connection status toast ---------- */
 .conn-toast {

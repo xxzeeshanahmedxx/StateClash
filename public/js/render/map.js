@@ -15,9 +15,6 @@ function loadScene3d() {
   }
   return scene3dPromise;
 }
-function reduceMotion() {
-  try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
-}
 
 // The 3D diorama is the only board. If WebGL is busy, unavailable or its
 // context is lost, the game keeps retrying / rebuilding the 3D scene itself.
@@ -301,7 +298,6 @@ function attach3d(game, map, themeKey) {
           accent: cs.getPropertyValue("--accent").trim() || "#ffc93c",
           accentStrong: cs.getPropertyValue("--accent-strong").trim() || "#ffe08a",
           danger: "#ff4a40",
-          reduceMotion: reduceMotion(),
         });
       } catch { handle = null; }
       if (!handle) { schedule(); return; }
