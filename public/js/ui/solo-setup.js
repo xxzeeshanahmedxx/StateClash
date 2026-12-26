@@ -1,6 +1,7 @@
 import { MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { THEMES, THEME_KEYS, themeColors } from "/shared/themes.js";
 import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
 
 export function renderSoloSetup(app) {
   const sc = window.sc;
@@ -57,9 +58,12 @@ export function renderSoloSetup(app) {
   wireGroup("mapGroup", "map");
   wireGroup("themeGroup", "theme");
 
-  app.querySelector("#solo").onclick = () => sc.startSolo({
-    theme: app.querySelector("#theme").value,
-    difficulty: app.querySelector("#diff").value,
-    map: app.querySelector("#map").value,
-  });
+  app.querySelector("#solo").onclick = () => {
+    sfx("confirm");
+    sc.startSolo({
+      theme: app.querySelector("#theme").value,
+      difficulty: app.querySelector("#diff").value,
+      map: app.querySelector("#map").value,
+    });
+  };
 }

@@ -2,6 +2,7 @@ import { renderGameScreen } from "./render/map.js";
 import { createGame, income, attack, didWin } from "/shared/rules.js";
 import { botAct } from "/shared/bots.js";
 import { req } from "./api.js";
+import { sfx } from "./sfx.js";
 
 export function startSolo(app, { theme, difficulty, map }) {
   const sc = window.sc;
@@ -72,12 +73,15 @@ export function startSolo(app, { theme, difficulty, map }) {
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
-        if (st.troops[i] > 1) selected = i; else note = "Need 2+ troops";
-      } else note = "Select your division first";
+        if (st.troops[i] > 1) { selected = i; sfx("select"); }
+        else { note = "Need 2+ troops"; sfx("deny"); }
+      } else { note = "Select your division first"; sfx("deny"); }
     } else if (i === selected) {
       selected = null;
+      sfx("cancel");
     } else if (st.owners[i] === myId) {
-      selected = st.troops[i] > 1 ? i : null;
+      if (st.troops[i] > 1) { selected = i; sfx("select"); }
+      else { selected = null; sfx("deny"); }
     } else {
       // Hold the result while the troops march over, so the flash lands on arrival.
       const from = selected;
@@ -89,10 +93,14 @@ export function startSolo(app, { theme, difficulty, map }) {
         striking = null;
         if (st.status !== "playing") { draw(); return; }
         const res = attack(st, myId, from, i);
-        if (!res.ok) note = res.error;
-        else selected = null;
-        if (res.ok) lastFrom = from;
-        if (st.status === "ended") save();
+        if (!res.ok) { note = res.error; sfx("deny"); }
+        else {
+          selected = null;
+          lastFrom = from;
+          // A repelled attack doesn't change any owner, so give the clash its own cue.
+          if (!res.captured) sfx("clash");
+        }
+        if (res.ok && st.status === "ended") save();
         draw();
         if (st.status === "ended") stop();
       }, 420);

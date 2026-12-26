@@ -3,6 +3,7 @@ import { renderGameScreen } from "../render/map.js";
 import { MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { THEMES, THEME_KEYS, PLAYER_COLORS, themeColors } from "/shared/themes.js";
 import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initial = (name) => (String(name || "?").trim().slice(0, 1).toUpperCase() || "?");
@@ -372,6 +373,7 @@ export function connectRoom(app, roomId, opts = {}) {
         }
       } else if (m.type === "error") {
         note = m.message;
+        sfx("deny");
         pendingFrom = null;
         if (st && st.status === "lobby") drawLobby();
         else if (st) drawGame();
@@ -466,17 +468,22 @@ export function connectRoom(app, roomId, opts = {}) {
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
-        if (st.troops[i] > 1) selected = i; else note = "Need 2+ troops";
-      } else note = "Select your division first";
+        if (st.troops[i] > 1) { selected = i; sfx("select"); }
+        else { note = "Need 2+ troops"; sfx("deny"); }
+      } else { note = "Select your division first"; sfx("deny"); }
     } else if (i === selected) {
       selected = null;
+      sfx("cancel");
     } else if (st.owners[i] === myId) {
-      selected = st.troops[i] > 1 ? i : null;
+      if (st.troops[i] > 1) { selected = i; sfx("select"); }
+      else { selected = null; sfx("deny"); }
     } else {
       if (!sendMsg({ type: "attack", from: selected, to: i })) {
         note = "Reconnectingâ€¦";
+        sfx("deny");
         return;
       }
+      sfx("attack");
       pendingFrom = selected;
       selected = null;
     }

@@ -5,6 +5,7 @@ import { renderHistory } from "./ui/history.js";
 import { renderCustom, startQueue, connectRoom } from "./ui/lobby.js";
 import { renderSoloSetup } from "./ui/solo-setup.js";
 import { startSolo } from "./solo.js";
+import { sfx, soundEnabled, setSoundEnabled } from "./sfx.js";
 
 const app = document.getElementById("app");
 if (location.pathname.startsWith("/m")) document.body.classList.add("mobile");
@@ -33,6 +34,8 @@ const sc = window.sc = {
   reset() { if (this.cleanup) { try { this.cleanup(); } catch {} this.cleanup = null; } app.scrollTop = 0; },
   getAppearance() { return readAppearance(); },
   setAppearance(v) { return applyAppearance(v); },
+  getSound() { return soundEnabled(); },
+  setSound(v) { setSoundEnabled(v); },
   showMenu() { sc.reset(); renderMenu(app); },
   showSettings() { sc.reset(); renderSettings(app); },
   showHistory() { sc.reset(); renderHistory(app); },
@@ -44,6 +47,25 @@ const sc = window.sc = {
 };
 
 applyAppearance(readAppearance());
+
+// Shared UI feedback: every menu/setup button clicks, and hovered buttons give
+// a soft tick on pointer devices. Game tiles are handled by the game screens.
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.("button");
+  if (!btn || btn.disabled || btn.id === "soundSwitch") return;
+  sfx("click");
+});
+let lastHoverAt = 0;
+document.addEventListener("pointerover", (e) => {
+  if (e.pointerType === "touch") return;
+  const btn = e.target.closest?.("button");
+  if (!btn || btn.disabled) return;
+  if (e.relatedTarget && btn.contains(e.relatedTarget)) return;
+  const now = performance.now();
+  if (now - lastHoverAt < 70) return;
+  lastHoverAt = now;
+  sfx("hover");
+});
 
 (async () => {
   try { sc.user = (await req("/me")).user; } catch {}

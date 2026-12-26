@@ -2,6 +2,7 @@ import { getMap, mapLabel } from "/shared/maps.js";
 import { PLAYER_COLORS, THEMES, themeColors } from "/shared/themes.js";
 import { didWin } from "/shared/rules.js";
 import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
 
 let scene3dPromise = null;
 function loadScene3d() {
@@ -105,17 +106,23 @@ function patchGameScreen(game, st, view, map) {
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
 
   const events = { captures: [], hits: [], pluses: [], moves: [] };
-  if (Array.isArray(view.moves)) {
+  const queuedMoves = Array.isArray(view.moves) ? view.moves.length : 0;
+  if (queuedMoves) {
     for (const mv of view.moves) {
       events.moves.push({ from: mv.from, to: mv.to, color: mv.color || colorFor(st, st.owners[mv.from]) });
     }
   }
   const hasStrike = view.strike !== null && view.strike !== undefined;
-  if (hasStrike && view.lastFrom !== null && view.lastFrom !== undefined && game._strikeMove !== view.strike) {
+  const strikeStarted = hasStrike && view.lastFrom !== null && view.lastFrom !== undefined && game._strikeMove !== view.strike;
+  if (strikeStarted) {
     events.moves.push({ from: view.lastFrom, to: view.strike, color: colorFor(st, st.owners[view.lastFrom]) });
   }
   game._strikeMove = hasStrike ? view.strike : null;
+  // Marching troops whoosh, and a sword swing when the player's own strike starts.
+  if (queuedMoves > 0) sfx("move");
+  if (strikeStarted) sfx("attack");
 
+  let capturedMine = false;
   const colors = [];
   const badges = game.querySelectorAll(".tile-badge");
   for (let i = 0; i < states.length; i++) {
@@ -130,7 +137,10 @@ function patchGameScreen(game, st, view, map) {
     // Effects are derived by diffing against the previous patch, so nothing re-triggers on idle ticks.
     if (prevOwn !== undefined) {
       if (prevOwn !== owner) {
-        if (!isNeutral) events.captures.push(i);
+        if (!isNeutral) {
+          events.captures.push(i);
+          if (owner === myId) capturedMine = true;
+        }
         if (prevOwn === myId && owner !== myId) events.hits.push(i);
       } else if (troops < prevTroops && owner === myId && i !== view.lastFrom) {
         // Lost troops without losing the region: it was attacked and held (my own attack origins are skipped).
@@ -154,6 +164,11 @@ function patchGameScreen(game, st, view, map) {
     b._t = troops;
   }
 
+  // One shot per patch so simultaneous income or attacks don't stack into noise.
+  if (events.hits.length) sfx("clash");
+  if (capturedMine) sfx("capture");
+  if (events.pluses.length) sfx("coin");
+
   const overlay = game.querySelector(".overlay");
   if (st.status === "ended") {
     const won = didWin(st, myId);
@@ -161,6 +176,7 @@ function patchGameScreen(game, st, view, map) {
     if (!overlay || overlay.dataset.key !== key) {
       if (overlay) overlay.remove();
       game.insertAdjacentHTML("beforeend", overlayHtml(won, view.allowAgain));
+      sfx(won ? "victory" : "defeat");
     }
   } else if (overlay) {
     overlay.remove();
@@ -239,6 +255,7 @@ function mountGameScreen(root, st, view, map, playersKey) {
     const o = st.owners[i];
     return o === null || o === undefined ? null : colorFor(st, o);
   });
+  game._strikeMove = view.strike ?? null;
   game._snap = {
     owners: states.map((_, i) => st.owners[i]),
     troops: states.map((_, i) => st.troops[i]),

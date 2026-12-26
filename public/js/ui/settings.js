@@ -1,5 +1,6 @@
 import { req } from "../api.js";
 import { icon } from "../icons.js";
+import { sfx } from "../sfx.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -18,6 +19,27 @@ export function renderSettings(app) {
   const name = sc.user?.username || "Guest";
   const initial = name.slice(0, 1).toUpperCase();
   const isBlue = sc.getAppearance() === "blue";
+  const isSound = sc.getSound();
+  const soundCard = `<section class="surface-card">
+        <div class="setting-row">
+          <div>
+            <b>Sound effects</b>
+            <span id="soundName">${isSound ? "On" : "Off"}</span>
+          </div>
+          <button type="button" class="switch${isSound ? " on" : ""}" id="soundSwitch" role="switch" aria-checked="${isSound}" aria-label="Toggle sound effects"><span class="switch-knob"></span></button>
+        </div>
+      </section>`;
+  const wireSound = () => {
+    const sw = app.querySelector("#soundSwitch");
+    sw.onclick = () => {
+      const next = !sc.getSound();
+      sc.setSound(next);
+      sw.classList.toggle("on", next);
+      sw.setAttribute("aria-checked", String(next));
+      app.querySelector("#soundName").textContent = next ? "On" : "Off";
+      if (next) sfx("confirm");
+    };
+  };
 
   if (guest) {
     app.innerHTML = `<div class="subpage settings-page">
@@ -43,6 +65,7 @@ export function renderSettings(app) {
         </a>
       </section>
 
+      ${soundCard}
       <section class="surface-card">
         <div class="setting-row">
           <div>
@@ -55,6 +78,7 @@ export function renderSettings(app) {
     </div>`;
 
     app.querySelector("#back").onclick = () => sc.showMenu();
+    wireSound();
 
     const sw = app.querySelector("#appearanceSwitch");
     sw.onclick = () => {
@@ -95,11 +119,14 @@ export function renderSettings(app) {
       </div>
     </section>
 
+    ${soundCard}
+
     <button id="logout" class="secondary btn-logout">${icon("log-out", 16)} Log out</button>
   </div>`;
 
   app.querySelector("#back").onclick = () => sc.showMenu();
   app.querySelector("#career").onclick = () => sc.showHistory();
+  wireSound();
 
   const sw = app.querySelector("#appearanceSwitch");
   sw.onclick = () => {
