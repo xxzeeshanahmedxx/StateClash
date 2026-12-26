@@ -133,29 +133,23 @@ function battleBarHtml(st, view, map) {
 
   if (validAtk) {
     const max = maxSend(st.troops[selected]);
-    const send = Math.min(max, Math.max(1, Math.floor(Number(atk.send)) || 1));
-    const outcome = attackOutcome(send, st.troops[atk.to]);
+    const amounts = [
+      { id: "send50", label: "50%", n: Math.max(1, Math.floor(max * 0.5)) },
+      { id: "send75", label: "75%", n: Math.max(1, Math.floor(max * 0.75)) },
+      { id: "sendMax", label: "MAX", n: max },
+    ];
+    // Show preview for MAX by default so the player sees the strongest outcome.
+    const outcome = attackOutcome(max, st.troops[atk.to]);
     const preview = outcome.captured ? `Captures · ${outcome.left} left` : `Repelled · ${outcome.left} left`;
-    const pct = max > 0 ? Math.round((send / max) * 100) : 0;
     return `<div class="bb-row bb-head">
         <span class="bb-dot" style="--c:${myColor}"></span>
         <span class="bb-title">Send troops</span>
         <span class="bb-preview ${outcome.captured ? "good" : "bad"}" role="status" aria-live="polite">${preview}</span>
         <button type="button" class="bb-x" id="btnCancelSel" aria-label="Cancel attack" title="Cancel">×</button>
       </div>
-      <div class="bb-row bb-controls">
-        <div class="bb-step" role="group" aria-label="Troops to send">
-          <button type="button" id="sendMinus" aria-label="Send one fewer"${send <= 1 ? " disabled" : ""}>${icon("minus", 16)}</button>
-          <b class="bb-amount" id="sendAmount" aria-live="polite">${send}</b>
-          <button type="button" id="sendPlus" aria-label="Send one more"${send >= max ? " disabled" : ""}>${icon("plus", 16)}</button>
-        </div>
-        <div class="bb-chips" role="group" aria-label="Quick amounts">
-          <button type="button" id="sendHalf"${max <= 1 ? " disabled" : ""}>Half</button>
-          <button type="button" id="sendAll"${send === max ? " disabled" : ""}>All</button>
-        </div>
-        <button type="button" id="btnAttack" class="bb-go">Attack</button>
-      </div>
-      <div class="bb-meter" aria-hidden="true"><i style="width:${pct}%"></i></div>`;
+      <div class="bb-row bb-picks" role="group" aria-label="Choose troops to send">
+        ${amounts.map((a) => `<button type="button" class="bb-pick" id="${a.id}" data-send="${a.n}"><b>${a.label}</b><small>${a.n}</small></button>`).join("")}
+      </div>`;
   }
   if (validSel) {
     return `<div class="bb-row bb-head">
@@ -180,7 +174,7 @@ function syncBattleBar(game, st, view, map) {
     bar._h = html;
     bar.innerHTML = html;
     bar.hidden = !html;
-    bar.classList.toggle("attacking", /btnAttack/.test(html));
+    bar.classList.toggle("attacking", /bb-picks/.test(html));
     bar.classList.toggle("selecting", /Tap a target/.test(html));
     bar.classList.toggle("keying", /key-track/.test(html));
     bar.classList.toggle("noting", /bb-note/.test(html));

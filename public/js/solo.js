@@ -79,33 +79,18 @@ export function startSolo(app, { theme, difficulty, map, bots = 3, keyRegions = 
     });
     app.querySelector(".sel-cancel")?.addEventListener("click", cancelSel);
     app.querySelector("#btnCancelSel")?.addEventListener("click", cancelSel);
-    app.querySelector("#sendMinus")?.addEventListener("click", () => adjustSend(-1));
-    app.querySelector("#sendPlus")?.addEventListener("click", () => adjustSend(1));
-    app.querySelector("#sendHalf")?.addEventListener("click", () => {
-      if (!pending || selected === null) return;
-      const max = maxSend(st.troops[selected]);
-      pending.auto = false;
-      pending.send = Math.max(1, Math.floor(max / 2));
-      draw();
-    });
-    app.querySelector("#sendAll")?.addEventListener("click", () => {
-      if (!pending || selected === null) return;
-      pending.auto = true;
-      pending.send = Math.max(1, maxSend(st.troops[selected]));
-      draw();
-    });
-    app.querySelector("#btnAttack")?.addEventListener("click", confirmAttack);
+    app.querySelector("#send50")?.addEventListener("click", () => confirmAttack("50"));
+    app.querySelector("#send75")?.addEventListener("click", () => confirmAttack("75"));
+    app.querySelector("#sendMax")?.addEventListener("click", () => confirmAttack("max"));
     app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
-  function adjustSend(delta) {
-    if (st.status !== "playing" || !pending || selected === null) return;
+  function amountFor(mode) {
+    if (selected === null) return 0;
     const max = maxSend(st.troops[selected]);
-    const next = Math.min(max, Math.max(1, pending.send + delta));
-    if (next === pending.send) return;
-    pending.send = next;
-    pending.auto = false;
-    draw();
+    if (mode === "max") return max;
+    if (mode === "75") return Math.max(1, Math.floor(max * 0.75));
+    return Math.max(1, Math.floor(max * 0.5));
   }
 
   function pick(i) {
@@ -125,9 +110,8 @@ export function startSolo(app, { theme, difficulty, map, bots = 3, keyRegions = 
         else if (st.troops[i] > 1) { selected = i; pending = null; sfx("select"); }
         else { clearPick(); sfx("deny"); }
       } else {
-        // Re-target the pending attack; keep the chosen amount if it still fits.
+        // Re-target the pending attack.
         pending.to = i;
-        pending.send = Math.min(maxSend(st.troops[selected]), Math.max(1, pending.send));
         sfx("select");
       }
     } else if (i === selected) {
@@ -139,18 +123,18 @@ export function startSolo(app, { theme, difficulty, map, bots = 3, keyRegions = 
     } else {
       const max = maxSend(st.troops[selected]);
       if (max < 1) { selected = null; note = "Need 2+ troops"; sfx("deny"); }
-      else { pending = { to: i, send: max, auto: true }; sfx("select"); }
+      else { pending = { to: i }; sfx("select"); }
     }
     draw();
     if (st.status === "ended") stop();
   }
 
-  function confirmAttack() {
+  function confirmAttack(mode) {
     if (!pending || selected === null || striking !== null || st.status !== "playing") return;
     const from = selected, to = pending.to;
     const max = maxSend(st.troops[from]);
     if (max < 1) { pending = null; note = "Need 2+ troops"; sfx("deny"); draw(); return; }
-    const send = Math.min(max, Math.max(1, Math.floor(pending.send) || 1));
+    const send = Math.min(max, Math.max(1, Math.floor(amountFor(mode)) || max));
     pending = null;
     note = "";
     // Hold the result while the troops march over, so the flash lands on arrival.
@@ -187,16 +171,12 @@ export function startSolo(app, { theme, difficulty, map, bots = 3, keyRegions = 
   function tick() {
     if (st.status !== "playing") return;
     let changed = income(st, Date.now()) > 0;
-    // Keep the pending attack amount in step with income and clear it if the source is gone.
+    // Clear a pending attack if the source is gone.
     if (pending) {
       if (selected === null || st.owners[selected] !== myId || st.troops[selected] <= 1) {
         pending = null;
         if (selected !== null && st.owners[selected] !== myId) selected = null;
         changed = true;
-      } else {
-        const max = maxSend(st.troops[selected]);
-        const next = pending.auto ? max : Math.min(max, Math.max(1, pending.send));
-        if (next !== pending.send) { pending.send = next; changed = true; }
       }
     }
     // One bot moves every 2 seconds, rotating through the bots in play.

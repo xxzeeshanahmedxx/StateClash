@@ -406,7 +406,6 @@ export function connectRoom(app, roomId, opts = {}) {
           if (pending) {
             const max = selected !== null ? maxSend(st.troops[selected]) : 0;
             if (selected === null || st.status !== "playing" || st.owners[pending.to] === myId || max < 1) pending = null;
-            else pending.send = pending.auto ? max : Math.min(max, Math.max(1, pending.send));
           }
           const lf = pendingFrom;
           pendingFrom = null;
@@ -539,7 +538,6 @@ export function connectRoom(app, roomId, opts = {}) {
         else { selected = null; pending = null; sfx("deny"); }
       } else {
         pending.to = i;
-        pending.send = Math.min(maxSend(st.troops[selected]), Math.max(1, pending.send));
         sfx("select");
       }
     } else if (i === selected) {
@@ -551,7 +549,7 @@ export function connectRoom(app, roomId, opts = {}) {
     } else {
       const max = maxSend(st.troops[selected]);
       if (max < 1) { selected = null; note = "Need 2+ troops"; sfx("deny"); }
-      else { pending = { to: i, send: max, auto: true }; sfx("select"); }
+      else { pending = { to: i }; sfx("select"); }
     }
     drawGame();
   }
@@ -563,22 +561,20 @@ export function connectRoom(app, roomId, opts = {}) {
     drawGame();
   }
 
-  function adjustSend(delta) {
-    if (!st || st.status !== "playing" || reconnecting || !pending || selected === null) return;
+  function amountFor(mode) {
+    if (!st || selected === null) return 0;
     const max = maxSend(st.troops[selected]);
-    const next = Math.min(max, Math.max(1, pending.send + delta));
-    if (next === pending.send) return;
-    pending.send = next;
-    pending.auto = false;
-    drawGame();
+    if (mode === "max") return max;
+    if (mode === "75") return Math.max(1, Math.floor(max * 0.75));
+    return Math.max(1, Math.floor(max * 0.5));
   }
 
-  function confirmAttack() {
+  function confirmAttack(mode) {
     if (!st || st.status !== "playing" || reconnecting || !pending || selected === null) return;
     const from = selected, to = pending.to;
     const max = maxSend(st.troops[from]);
     if (max < 1) { pending = null; selected = null; note = "Need 2+ troops"; sfx("deny"); drawGame(); return; }
-    const amount = Math.min(max, Math.max(1, Math.floor(pending.send) || 1));
+    const amount = Math.min(max, Math.max(1, Math.floor(amountFor(mode)) || max));
     if (!sendMsg({ type: "attack", from, to, amount })) {
       note = "Reconnecting…";
       sfx("deny");
@@ -606,22 +602,9 @@ export function connectRoom(app, roomId, opts = {}) {
     app.querySelector("#btnMenu")?.addEventListener("click", leave);
     app.querySelector(".sel-cancel")?.addEventListener("click", cancelSel);
     app.querySelector("#btnCancelSel")?.addEventListener("click", cancelSel);
-    app.querySelector("#sendMinus")?.addEventListener("click", () => adjustSend(-1));
-    app.querySelector("#sendPlus")?.addEventListener("click", () => adjustSend(1));
-    app.querySelector("#sendHalf")?.addEventListener("click", () => {
-      if (!pending || selected === null) return;
-      const max = maxSend(st.troops[selected]);
-      pending.auto = false;
-      pending.send = Math.max(1, Math.floor(max / 2));
-      drawGame();
-    });
-    app.querySelector("#sendAll")?.addEventListener("click", () => {
-      if (!pending || selected === null) return;
-      pending.auto = true;
-      pending.send = Math.max(1, maxSend(st.troops[selected]));
-      drawGame();
-    });
-    app.querySelector("#btnAttack")?.addEventListener("click", confirmAttack);
+    app.querySelector("#send50")?.addEventListener("click", () => confirmAttack("50"));
+    app.querySelector("#send75")?.addEventListener("click", () => confirmAttack("75"));
+    app.querySelector("#sendMax")?.addEventListener("click", () => confirmAttack("max"));
     app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
