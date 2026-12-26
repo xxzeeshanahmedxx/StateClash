@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell cached so Solo battle (which runs fully
 // in the browser) can still be opened and played without a network connection.
-const VERSION = "v7";
+const VERSION = "v8";
 const CACHE = `stateclash-${VERSION}`;
 
 // Everything the app needs to boot and finish a Solo game offline.
@@ -35,7 +35,6 @@ const PRECACHE = [
   "/shared/maps/isles.js",
   "/vendor/three.module.min.js",
   "/audio/sfx/click.mp3",
-  "/audio/sfx/hover.mp3",
   "/audio/sfx/select.mp3",
   "/audio/sfx/cancel.mp3",
   "/audio/sfx/confirm.mp3",

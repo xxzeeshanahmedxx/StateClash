@@ -490,7 +490,6 @@ function attach3d(game, map, themeKey) {
         const cs = getComputedStyle(document.documentElement);
         handle = mod.createScene(host, {
           map, themeKey,
-          appearance: document.documentElement.dataset.appearance === "blue" ? "blue" : "red",
           accent: cs.getPropertyValue("--accent").trim() || "#ffc93c",
           accentStrong: cs.getPropertyValue("--accent-strong").trim() || "#ffe08a",
           danger: "#ff4a40",

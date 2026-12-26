@@ -4,8 +4,6 @@ import { sfx } from "../sfx.js";
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const APPEARANCE_NAMES = { red: "Crimson & gold", blue: "Blue & silver" };
-
 function statsLine(stats) {
   const games = stats.games || 0;
   const wins = stats.wins || 0;
@@ -18,7 +16,6 @@ export function renderSettings(app) {
   const guest = !!sc.user?.guest;
   const name = sc.user?.username || "Guest";
   const initial = name.slice(0, 1).toUpperCase();
-  const isBlue = sc.getAppearance() === "blue";
   const isSound = sc.getSound();
   const soundCard = `<section class="surface-card">
         <div class="setting-row">
@@ -66,30 +63,10 @@ export function renderSettings(app) {
       </section>
 
       ${soundCard}
-      <section class="surface-card">
-        <div class="setting-row">
-          <div>
-            <b>Appearance</b>
-            <span id="appearanceName">${APPEARANCE_NAMES[isBlue ? "blue" : "red"]}</span>
-          </div>
-          <button type="button" class="switch${isBlue ? " on" : ""}" id="appearanceSwitch" role="switch" aria-checked="${isBlue}" aria-label="Switch to blue and silver appearance"><span class="switch-knob"></span></button>
-        </div>
-      </section>
     </div>`;
 
     app.querySelector("#back").onclick = () => sc.showMenu();
     wireSound();
-
-    const sw = app.querySelector("#appearanceSwitch");
-    sw.onclick = () => {
-      const next = sc.getAppearance() === "blue" ? "red" : "blue";
-      sc.setAppearance(next);
-      const on = next === "blue";
-      sw.classList.toggle("on", on);
-      sw.setAttribute("aria-checked", String(on));
-      app.querySelector("#appearanceName").textContent = APPEARANCE_NAMES[next];
-    };
-
     return;
   }
 
@@ -109,16 +86,6 @@ export function renderSettings(app) {
       <button class="icon-btn square" id="career" title="Career" aria-label="Career">${icon("trophy", 18)}</button>
     </section>
 
-    <section class="surface-card">
-      <div class="setting-row">
-        <div>
-          <b>Appearance</b>
-          <span id="appearanceName">${APPEARANCE_NAMES[isBlue ? "blue" : "red"]}</span>
-        </div>
-        <button type="button" class="switch${isBlue ? " on" : ""}" id="appearanceSwitch" role="switch" aria-checked="${isBlue}" aria-label="Switch to blue and silver appearance"><span class="switch-knob"></span></button>
-      </div>
-    </section>
-
     ${soundCard}
 
     <button id="logout" class="secondary btn-logout">${icon("log-out", 16)} Log out</button>
@@ -127,16 +94,6 @@ export function renderSettings(app) {
   app.querySelector("#back").onclick = () => sc.showMenu();
   app.querySelector("#career").onclick = () => sc.showHistory();
   wireSound();
-
-  const sw = app.querySelector("#appearanceSwitch");
-  sw.onclick = () => {
-    const next = sc.getAppearance() === "blue" ? "red" : "blue";
-    sc.setAppearance(next);
-    const on = next === "blue";
-    sw.classList.toggle("on", on);
-    sw.setAttribute("aria-checked", String(on));
-    app.querySelector("#appearanceName").textContent = APPEARANCE_NAMES[next];
-  };
 
   app.querySelector("#logout").onclick = async () => {
     const btn = app.querySelector("#logout");

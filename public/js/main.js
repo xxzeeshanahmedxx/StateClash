@@ -10,30 +10,10 @@ import { sfx, soundEnabled, setSoundEnabled } from "./sfx.js";
 const app = document.getElementById("app");
 if (location.pathname.startsWith("/m")) document.body.classList.add("mobile");
 
-// Appearance: "red" (crimson & gold, default) or "blue" (blue & silver).
-const APPEARANCE_KEY = "sc-appearance";
-const THEME_COLORS = { red: "#120508", blue: "#081426" };
-
-function readAppearance() {
-  try { return localStorage.getItem(APPEARANCE_KEY) === "blue" ? "blue" : "red"; } catch { return "red"; }
-}
-
-function applyAppearance(value) {
-  const v = value === "blue" ? "blue" : "red";
-  if (v === "blue") document.documentElement.dataset.appearance = "blue";
-  else delete document.documentElement.dataset.appearance;
-  try { localStorage.setItem(APPEARANCE_KEY, v); } catch {}
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", THEME_COLORS[v]);
-  return v;
-}
-
 const sc = window.sc = {
   user: null,
   cleanup: null,
   reset() { if (this.cleanup) { try { this.cleanup(); } catch {} this.cleanup = null; } app.scrollTop = 0; },
-  getAppearance() { return readAppearance(); },
-  setAppearance(v) { return applyAppearance(v); },
   getSound() { return soundEnabled(); },
   setSound(v) { setSoundEnabled(v); },
   showMenu() { sc.reset(); renderMenu(app); },
@@ -46,25 +26,11 @@ const sc = window.sc = {
   connectRoom(roomId, opts) { sc.reset(); connectRoom(app, roomId, opts); },
 };
 
-applyAppearance(readAppearance());
-
-// Shared UI feedback: every menu/setup button clicks, and hovered buttons give
-// a soft tick on pointer devices. Game tiles are handled by the game screens.
+// Shared UI feedback: every menu/setup button clicks. Game tiles are handled by the game screens.
 document.addEventListener("click", (e) => {
   const btn = e.target.closest?.("button");
   if (!btn || btn.disabled || btn.id === "soundSwitch") return;
   sfx("click");
-});
-let lastHoverAt = 0;
-document.addEventListener("pointerover", (e) => {
-  if (e.pointerType === "touch") return;
-  const btn = e.target.closest?.("button");
-  if (!btn || btn.disabled) return;
-  if (e.relatedTarget && btn.contains(e.relatedTarget)) return;
-  const now = performance.now();
-  if (now - lastHoverAt < 70) return;
-  lastHoverAt = now;
-  sfx("hover");
 });
 
 (async () => {

@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   /* crimson & gold (default appearance) */
   --bg: #0b0406;
   --sea: #0a1a24;
@@ -20,7 +20,7 @@
   --red: #ff7b7b;
   --neutral: #6b5560;
 
-  /* themeable surfaces & metals (overridden by [data-appearance="blue"]) */
+  /* themeable surfaces & metals */
   --accent-rgb: 255, 201, 60;
   --accent2-rgb: 255, 224, 138;
   --shell-1: #4a1720;
@@ -87,82 +87,6 @@
   --font-body: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-:root[data-appearance="blue"] {
-  --bg: #060b14;
-  --sea: #081726;
-  --panel: #0e1c30;
-  --panel-2: #152a46;
-  --panel-3: #1e3a5f;
-  --stroke: rgba(124, 196, 255, .18);
-  --stroke-strong: rgba(140, 205, 255, .4);
-  --text: #f2f7ff;
-  --text-soft: #d6e4f7;
-  --muted: #93a9c4;
-  --accent: #7cc4ff;
-  --accent-strong: #bfe3ff;
-  --accent-ink: #0b1b30;
-  --copper: #a9c4ff;
-  --neutral: #5b6b82;
-  --accent-rgb: 124, 196, 255;
-  --accent2-rgb: 191, 227, 255;
-  --shell-1: #1b3a63;
-  --shell-2: #0f2340;
-  --shell-3: #081426;
-  --shell-4: #050b14;
-  --frame: #0b1626;
-  --panel-rgb: 20, 44, 76;
-  --panel-deep-rgb: 7, 15, 28;
-  --panel-deep2-rgb: 6, 13, 26;
-  --panel-hi-rgb: 22, 48, 82;
-  --well-rgb: 8, 16, 30;
-  --ink-rgb: 6, 12, 24;
-  --overlay-rgb: 3, 8, 18;
-  --field-rgb: 6, 12, 24;
-  --code-rgb: 6, 13, 26;
-  --metal-top: #f6faff;
-  --metal-bot: #b4c7de;
-  --metal-lip: #5f7590;
-  --h1: #eef6ff;
-  --logo-text: #f2f8ff;
-  --logo-shadow: #173a6b;
-  --brand-top: #f7fbff;
-  --brand-bot: #a9bdd6;
-  --avatar-top: #f4f9ff;
-  --avatar-bot: #a9bdd6;
-  --lip-dark: #081321;
-  --btn-a: #1c2f4c;
-  --btn-b: #0f1c30;
-  --lip-dark2: #08121f;
-  --input-bg: #0c1728;
-  --placeholder: #7f95b0;
-  --seg-bg: #081120;
-  --tile-a: #1a2f4c;
-  --tile-lip: #081220;
-  --online-a: #1f5fae;
-  --online-b: #0d2547;
-  --online-border: rgba(96, 165, 250, .65);
-  --online-icon: #cfe4ff;
-  --custom-a: #2a3a63;
-  --custom-b: #101a30;
-  --custom-border: rgba(159, 196, 255, .45);
-  --featured-icon: #1c3554;
-  --featured-icon-border: rgba(28, 53, 84, .25);
-  --featured-small: #35516f;
-  --team0: #dbe9ff;
-
-  /* bottom mode dock */
-  --dock-a: #2e5d94;
-  --dock-b: #193c66;
-  --dock-c: #0c223e;
-  --dock-rim: #7cc4ff;
-  --dock-seam: #040b16;
-  --dock-quick-a: #7cc4ff;
-  --dock-quick-b: #2f6fd0;
-  --dock-quick-ink: #06162c;
-  --dock-custom-a: #bdd0ff;
-  --dock-custom-b: #6382d8;
-  --dock-custom-ink: #0a1730;
-}
 
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -ms-user-select: none; -webkit-touch-callout: none; }
 input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; -ms-user-select: text; }

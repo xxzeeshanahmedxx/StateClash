@@ -8,7 +8,6 @@ const POLYPHONY = 3;
 
 const FILES = {
   click: "click.mp3",
-  hover: "hover.mp3",
   select: "select.mp3",
   cancel: "cancel.mp3",
   confirm: "confirm.mp3",
@@ -25,7 +24,6 @@ const FILES = {
 // Per-sound trim so short, punchy clips don't drown out the softer ones.
 const GAIN = {
   click: 0.5,
-  hover: 0.4,
   select: 0.55,
   cancel: 0.55,
   confirm: 0.6,

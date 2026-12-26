@@ -4,16 +4,13 @@
 import * as THREE from "../../vendor/three.module.min.js";
 
 // Ground/light palettes follow the UI shell: warm crimson & gold for the
-// default look, cool steel blue for the blue appearance, plus the map themes.
+// default look, plus the map themes.
 // Tiles are pulled well toward the land tint so large areas stay muted and sit
 // with the dark UI; the player hue still reads through on tiles and tokens.
 const PALETTES = {
-  "classic:red": { landTint: "#7a5543", tintAmt: 0.15, sat: 0.74, lum: 0.87, neutral: "#6b574c", tokenTint: "#3b2620", tokenAmt: 0.24, sun: 0xffe4bc, hemiSky: 0xffe8d2, hemiGround: 0x4a2f28, shadow: 0.58, exposure: 1.0 },
-  "classic:blue": { landTint: "#4f6c8e", tintAmt: 0.15, sat: 0.76, lum: 0.87, neutral: "#586a7d", tokenTint: "#26364a", tokenAmt: 0.24, sun: 0xfff2df, hemiSky: 0xe4f0ff, hemiGround: 0x2c3f56, shadow: 0.60, exposure: 1.0 },
-  "volcanic:red": { landTint: "#7a4438", tintAmt: 0.19, sat: 0.74, lum: 0.82, neutral: "#66403a", tokenTint: "#2c1511", tokenAmt: 0.28, sun: 0xffc49a, hemiSky: 0xffd6bd, hemiGround: 0x3d1a15, shadow: 0.62, exposure: 1.0 },
-  "volcanic:blue": { landTint: "#6a4a52", tintAmt: 0.19, sat: 0.72, lum: 0.82, neutral: "#5b434d", tokenTint: "#241326", tokenAmt: 0.28, sun: 0xffd8c8, hemiSky: 0xffe2d8, hemiGround: 0x331c2c, shadow: 0.62, exposure: 1.0 },
-  "arctic:red": { landTint: "#a0b8cc", tintAmt: 0.17, sat: 0.68, lum: 0.94, neutral: "#98aec2", tokenTint: "#3e5468", tokenAmt: 0.22, sun: 0xf6fbff, hemiSky: 0xeef9ff, hemiGround: 0x6f8ca3, shadow: 0.52, exposure: 1.0 },
-  "arctic:blue": { landTint: "#8ca9c4", tintAmt: 0.17, sat: 0.70, lum: 0.94, neutral: "#86a1bb", tokenTint: "#354c66", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.56, exposure: 1.0 },
+  classic: { landTint: "#7a5543", tintAmt: 0.15, sat: 0.74, lum: 0.87, neutral: "#6b574c", tokenTint: "#3b2620", tokenAmt: 0.24, sun: 0xffe4bc, hemiSky: 0xffe8d2, hemiGround: 0x4a2f28, shadow: 0.58, exposure: 1.0 },
+  volcanic: { landTint: "#7a4438", tintAmt: 0.19, sat: 0.74, lum: 0.82, neutral: "#66403a", tokenTint: "#2c1511", tokenAmt: 0.28, sun: 0xffc49a, hemiSky: 0xffd6bd, hemiGround: 0x3d1a15, shadow: 0.62, exposure: 1.0 },
+  arctic: { landTint: "#a0b8cc", tintAmt: 0.17, sat: 0.68, lum: 0.94, neutral: "#98aec2", tokenTint: "#3e5468", tokenAmt: 0.22, sun: 0xf6fbff, hemiSky: 0xeef9ff, hemiGround: 0x6f8ca3, shadow: 0.52, exposure: 1.0 },
 };
 
 function polyShape(d, gap, w, h) {
@@ -230,9 +227,8 @@ export function createScene(host, opts = {}) {
   } catch { return null; }
 
   const themeKey = opts.themeKey || "classic";
-  const look = opts.appearance === "blue" ? "blue" : "red";
   // Motion is always on here: the OS/browser reduced-motion preference is ignored.
-  const pal = PALETTES[`${themeKey}:${look}`] || PALETTES[`${themeKey}:red`] || PALETTES["classic:red"];
+  const pal = PALETTES[themeKey] || PALETTES.classic;
   const accent = new THREE.Color(opts.accent || "#ffc93c");
   const accentStrong = new THREE.Color(opts.accentStrong || "#ffe08a");
   const danger = new THREE.Color(opts.danger || "#ff4a40");
