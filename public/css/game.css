@@ -347,16 +347,25 @@
 /* ---------- Battle bar: troop picker, hints, key-region tracker ---------- */
 .game { position: relative; }
 .battle-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  z-index: 20;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 8px 10px;
   border-radius: 16px;
   border: 1px solid var(--stroke);
-  background: linear-gradient(180deg, rgba(var(--panel-rgb), .96), rgba(var(--panel-deep2-rgb), .98));
-  box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255, 255, 255, .06);
+  background: linear-gradient(180deg, rgba(var(--panel-rgb), .97), rgba(var(--panel-deep2-rgb), .99));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   animation: rise .18s ease both;
+  pointer-events: auto;
 }
+.game:has(.react-dock) .battle-bar { bottom: calc(60px + env(safe-area-inset-bottom)); }
 .battle-bar[hidden] { display: none; }
 .battle-bar.attacking { border-color: rgba(var(--accent-rgb), .45); box-shadow: 0 8px 22px rgba(0, 0, 0, .45), 0 0 0 1px rgba(var(--accent-rgb), .16), inset 0 1px 0 rgba(255, 255, 255, .08); }
 .battle-bar.selecting { border-color: rgba(var(--accent-rgb), .35); }
