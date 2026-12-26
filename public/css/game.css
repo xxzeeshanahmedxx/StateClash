@@ -121,9 +121,30 @@
   background-size: auto, 160px 160px;
   mix-blend-mode: soft-light;
 }
-.map3d { background: transparent; }
-.map3d .map-svg { z-index: 1; opacity: 0; }
-.map-loading .map-svg, .map-loading .map-badges { opacity: 0; visibility: hidden; }
+.map.map3d { background: transparent; }
+.map-loading::before {
+  content: "Setting up the 3D board…";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  text-align: center;
+  pointer-events: none;
+  animation: mapLoadPulse 1.4s ease-in-out infinite;
+}
+.map-loading.map-retry::before { content: "3D board unavailable — retrying…"; }
+@keyframes mapLoadPulse {
+  0%, 100% { opacity: .55; }
+  50% { opacity: 1; }
+}
+.map-loading .map-badges { opacity: 0; visibility: hidden; }
 .map-canvas {
   position: absolute;
   inset: 0;
@@ -143,65 +164,22 @@
     radial-gradient(125% 95% at 50% 45%, transparent 62%, rgba(0, 0, 0, .32) 100%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>");
 }
-.map-svg {
+/* Transparent tap targets laid over the 3D board; nothing is painted here. */
+.map-hits {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
 }
-.lane {
-  stroke: rgba(var(--accent2-rgb), .7);
-  stroke-width: 2;
-  stroke-dasharray: 5 5;
-  stroke-linecap: round;
-  fill: none;
-  vector-effect: non-scaling-stroke;
-  pointer-events: none;
-}
-.tile {
-  fill: var(--c);
-  stroke: rgba(var(--ink-rgb), .9);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-  cursor: pointer;
+.tile-hit {
+  fill: transparent;
+  stroke: transparent;
   outline: none;
-  transition: filter .12s ease, stroke .12s ease;
+  cursor: pointer;
+  pointer-events: all;
 }
-.tile:not(.neutral) { filter: drop-shadow(0 0 3px var(--c)); }
-.tile:hover { filter: brightness(1.16) drop-shadow(0 0 5px var(--c)); }
-.tile.sel {
-  stroke: #000;
-  stroke-width: 6;
-  paint-order: stroke;
-  filter: none;
-}
-.tile.strike {
-  stroke: #000;
-  stroke-width: 6;
-  paint-order: stroke;
-}
-.tile.captured { animation: tileFlash .5s ease-out; }
-@keyframes tileFlash {
-  0% { filter: brightness(2.1) saturate(1.35); }
-  100% { filter: brightness(1); }
-}
-.tile.hit {
-  stroke-width: 4;
-  paint-order: stroke;
-  animation: tileHit .5s ease both;
-}
-@keyframes tileHit {
-  0% { transform: translate(0, 0); stroke: #ff5b5b; stroke-opacity: 1; }
-  20% { transform: translate(-3px, 1px); }
-  40% { transform: translate(3px, -1px); }
-  60% { transform: translate(-2px, 1px); }
-  80% { transform: translate(2px, 0); }
-  100% { transform: translate(0, 0); stroke: #ff5b5b; stroke-opacity: 0; }
-}
-.tile-fx { pointer-events: none; }
 
 /* ---------- Troop tokens ---------- */
 .map-badges { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
@@ -254,33 +232,6 @@
   20% { opacity: 1; transform: translate(-50%, -100%) scale(1.15); }
   100% { opacity: 0; transform: translate(-50%, -230%) scale(1); }
 }
-.fx-ring {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0 -12px;
-  border-radius: 50%;
-  border: 3px solid var(--c);
-  box-shadow: 0 0 10px var(--c), inset 0 0 6px var(--c);
-  pointer-events: none;
-  animation: ringBurst .62s ease-out forwards;
-}
-@keyframes ringBurst {
-  from { transform: scale(.5); opacity: 1; }
-  to { transform: scale(3.4); opacity: 0; }
-}
-.fx-move {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  margin: -4.5px 0 0 -4.5px;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
-  pointer-events: none;
-  z-index: 4;
-}
-
 /* ---------- Action bar ---------- */
 .infobar {
   display: flex;

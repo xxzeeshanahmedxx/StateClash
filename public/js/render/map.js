@@ -5,19 +5,22 @@ import { icon } from "../icons.js";
 
 let scene3dPromise = null;
 function loadScene3d() {
-  if (!scene3dPromise) scene3dPromise = import("./scene3d.js").catch(() => null);
+  if (!scene3dPromise) {
+    scene3dPromise = import("./scene3d.js").catch((err) => {
+      // Let the next retry try importing again instead of caching the failure.
+      scene3dPromise = null;
+      throw err;
+    });
+  }
   return scene3dPromise;
 }
 function reduceMotion() {
   try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
 }
-function can3d() {
-  if (reduceMotion()) return false;
-  try {
-    const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch { return false; }
-}
+
+// The 3D diorama is the only board. If WebGL is busy, unavailable or its
+// context is lost, the game keeps retrying / rebuilding the 3D scene itself.
+const RETRY_MS = [250, 600, 1200, 2500, 5000];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const initialOf = (name) => (String(name || "?").trim().slice(0, 1).toUpperCase() || "?");
@@ -38,17 +41,6 @@ function popNum(el) {
   } catch {}
 }
 
-function oneShot(el, cls) {
-  el.classList.remove(cls);
-  void el.getBoundingClientRect();
-  el.classList.add(cls);
-  el.addEventListener("animationend", function onEnd(ev) {
-    if (ev.target !== el) return;
-    el.classList.remove(cls);
-    el.removeEventListener("animationend", onEnd);
-  });
-}
-
 function floatPlus(badge) {
   const plus = document.createElement("i");
   plus.className = "tb-plus";
@@ -56,38 +48,6 @@ function floatPlus(badge) {
   badge.appendChild(plus);
   plus.addEventListener("animationend", () => plus.remove(), { once: true });
   setTimeout(() => { if (plus.isConnected) plus.remove(); }, 1400);
-}
-
-function ringBurst(layer, x, y, color) {
-  const ring = document.createElement("i");
-  ring.className = "fx-ring";
-  ring.style.left = x + "%";
-  ring.style.top = y + "%";
-  ring.style.setProperty("--c", color);
-  layer.appendChild(ring);
-  ring.addEventListener("animationend", () => ring.remove(), { once: true });
-  setTimeout(() => { if (ring.isConnected) ring.remove(); }, 1000);
-}
-
-// SVG fallback: little troop dots marching from the attacker to the target.
-function flyDots(layer, map, from, to, color) {
-  const a = map.states[from], b = map.states[to];
-  if (!a || !b || from === to) return;
-  for (let k = 0; k < 3; k++) {
-    const dot = document.createElement("i");
-    dot.className = "fx-move";
-    dot.style.setProperty("--c", color || "#fff");
-    layer.appendChild(dot);
-    const anim = dot.animate(
-      [
-        { left: a.x + "%", top: a.y + "%", opacity: 1 },
-        { left: b.x + "%", top: b.y + "%", opacity: 1 },
-      ],
-      { duration: 420, delay: k * 55, easing: "ease-in-out", fill: "both" }
-    );
-    anim.onfinish = () => dot.remove();
-    setTimeout(() => { if (dot.isConnected) dot.remove(); }, 900);
-  }
 }
 
 function overlayHtml(won, allowAgain) {
@@ -116,7 +76,7 @@ export function renderGameScreen(root, st, view) {
 }
 
 function patchGameScreen(game, st, view, map) {
-  const { myId, selected } = view;
+  const { myId } = view;
   const me = st.players.find((p) => p.id === myId);
   const theme = themeColors(st.theme);
   const themeName = (THEMES[st.theme] || THEMES.classic).name;
@@ -155,44 +115,25 @@ function patchGameScreen(game, st, view, map) {
     events.moves.push({ from: view.lastFrom, to: view.strike, color: colorFor(st, st.owners[view.lastFrom]) });
   }
   game._strikeMove = hasStrike ? view.strike : null;
-  const colors = [];
 
-  const paths = game.querySelectorAll(".tile");
-  const fxPaths = game.querySelectorAll(".tile-fx");
+  const colors = [];
   const badges = game.querySelectorAll(".tile-badge");
-  const layer = game.querySelector(".map-badges");
   for (let i = 0; i < states.length; i++) {
-    const p = paths[i], fx = fxPaths[i], b = badges[i];
+    const b = badges[i];
     const owner = st.owners[i];
     const color = colorFor(st, owner);
     const troops = st.troops[i];
-    const prevOwn = p._own, prevTroops = p._tr;
-
-    if (p._c !== color) { p.style.setProperty("--c", color); p._c = color; }
+    const prevOwn = b._own, prevTroops = b._tr;
     const isNeutral = owner === null || owner === undefined;
     colors.push(isNeutral ? null : color);
-    if (p._n !== isNeutral) {
-      p.classList.toggle("neutral", isNeutral);
-      fx.setAttribute("fill", isNeutral ? "url(#tHatch)" : "url(#tShade)");
-      p._n = isNeutral;
-    }
-    const flags = [["sel", i === selected], ["strike", i === view.strike]];
-    for (const [name, want] of flags) if (p.classList.contains(name) !== want) p.classList.toggle(name, want);
-    const label = `Division ${i + 1}, ${troops} troops`;
-    if (p.getAttribute("aria-label") !== label) p.setAttribute("aria-label", label);
 
     // Effects are derived by diffing against the previous patch, so nothing re-triggers on idle ticks.
     if (prevOwn !== undefined) {
       if (prevOwn !== owner) {
-        if (!isNeutral) {
-          if (game._scene && !game._scene.dead) events.captures.push(i);
-          else ringBurst(layer, states[i].x, states[i].y, color);
-          oneShot(p, "captured");
-        }
-        if (prevOwn === myId && owner !== myId) { oneShot(p, "hit"); events.hits.push(i); }
+        if (!isNeutral) events.captures.push(i);
+        if (prevOwn === myId && owner !== myId) events.hits.push(i);
       } else if (troops < prevTroops && owner === myId && i !== view.lastFrom) {
         // Lost troops without losing the region: it was attacked and held (my own attack origins are skipped).
-        oneShot(p, "hit");
         events.hits.push(i);
       } else if (troops > prevTroops && !isNeutral) {
         // Income arrives silently (+1 every 10s): float it, no timer UI.
@@ -200,8 +141,8 @@ function patchGameScreen(game, st, view, map) {
         events.pluses.push(i);
       }
     }
-    p._own = owner;
-    p._tr = troops;
+    b._own = owner;
+    b._tr = troops;
 
     if (b._c !== color) { b.style.setProperty("--c", color); b._c = color; }
     const num = b.firstElementChild;
@@ -225,41 +166,32 @@ function patchGameScreen(game, st, view, map) {
     overlay.remove();
   }
 
-  // SVG fallback convoy (the 3D scene animates its own).
-  if (!game._scene || game._scene.dead) {
-    for (const mv of events.moves) flyDots(layer, map, mv.from, mv.to, colorFor(st, st.owners[mv.from]));
-  }
-
   const snap = {
     owners: states.map((_, i) => st.owners[i]),
     troops: states.map((_, i) => st.troops[i]),
-    colors, selected: selected ?? null, strike: view.strike ?? null, events,
+    colors, selected: view.selected ?? null, strike: view.strike ?? null, events,
   };
   game._snap = snap;
   if (game._scene && !game._scene.dead) { try { game._scene.update(snap); } catch {} }
 }
 
 function mountGameScreen(root, st, view, map, playersKey) {
-  const { myId, selected } = view;
+  const { myId } = view;
   const me = st.players.find((p) => p.id === myId);
   const theme = themeColors(st.theme);
   const themeName = (THEMES[st.theme] || THEMES.classic).name;
   const states = map.states;
   const prev = root.querySelector(":scope > .game");
-  if (prev && prev._timer) clearInterval(prev._timer);
-  if (prev && prev._scene) { try { prev._scene.dispose(); } catch {} }
+  if (prev) {
+    prev._attachGen = (prev._attachGen || 0) + 1;
+    if (prev._attach) { clearTimeout(prev._attach); prev._attach = null; }
+    if (prev._scene) { try { prev._scene.dispose(); } catch {} }
+  }
 
-  const lanes = (map.lanes || []).map(([a, b]) => {
-    const p1 = states[a], p2 = states[b];
-    return `<line class="lane" x1="${(p1.x * map.w / 100).toFixed(1)}" y1="${(p1.y * map.h / 100).toFixed(1)}" x2="${(p2.x * map.w / 100).toFixed(1)}" y2="${(p2.y * map.h / 100).toFixed(1)}"></line>`;
-  }).join("");
-
-  const regions = states.map((s, i) => {
-    return `<path class="tile${st.owners[i] === null ? " neutral" : ""}${i === selected ? " sel" : ""}${i === view.strike ? " strike" : ""}" data-i="${i}" d="${s.d}" style="--c:${colorFor(st, st.owners[i])}" aria-label="Division ${i + 1}, ${st.troops[i]} troops"></path>`;
-  }).join("");
-
-  const fx = states.map((s, i) =>
-    `<path class="tile-fx" d="${s.d}" fill="${st.owners[i] === null ? "url(#tHatch)" : "url(#tShade)"}"></path>`
+  // Invisible hit targets only: they map taps and hovers onto divisions while
+  // the 3D diorama above does all of the drawing.
+  const hits = states.map((s, i) =>
+    `<path class="tile-hit" data-i="${i}" d="${s.d}" aria-label="Division ${i + 1}"></path>`
   ).join("");
 
   const badges = states.map((s, i) =>
@@ -281,19 +213,9 @@ function mountGameScreen(root, st, view, map, playersKey) {
       </div>
     </header>
     <div class="mapwrap" style="background:${theme.bg}">
-      <div class="map">
-        <svg class="map-svg" viewBox="0 0 ${map.w} ${map.h}" preserveAspectRatio="none" role="group" aria-label="${esc(map.name)} map">
-          <defs>
-            <linearGradient id="tShade" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ffffff" stop-opacity=".2"/>
-              <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
-              <stop offset="1" stop-color="#000000" stop-opacity=".36"/>
-            </linearGradient>
-            <pattern id="tHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="7" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/>
-            </pattern>
-          </defs>
-          ${lanes}${regions}${fx}
+      <div class="map map-loading">
+        <svg class="map-hits" viewBox="0 0 ${map.w} ${map.h}" preserveAspectRatio="none" role="group" aria-label="${esc(map.name)} map">
+          ${hits}
         </svg>
         <div class="map-badges">${badges}</div>
       </div>
@@ -304,75 +226,96 @@ function mountGameScreen(root, st, view, map, playersKey) {
   const game = root.querySelector(":scope > .game");
   game._neutral = theme.tile;
   // Seed caches so the first patch doesn't replay effects.
-  const paths = game.querySelectorAll(".tile");
   const badgeEls = game.querySelectorAll(".tile-badge");
   for (let i = 0; i < states.length; i++) {
-    const color = colorFor(st, st.owners[i]);
-    paths[i]._own = st.owners[i];
-    paths[i]._tr = st.troops[i];
-    paths[i]._c = color;
-    paths[i]._n = st.owners[i] === null;
-    badgeEls[i]._t = st.troops[i];
-    badgeEls[i]._c = color;
+    const b = badgeEls[i];
+    b._own = st.owners[i];
+    b._tr = st.troops[i];
+    b._c = colorFor(st, st.owners[i]);
+    b._t = st.troops[i];
   }
 
-  try {
-    const stateCount = states.length;
-    const snapColors = [];
-    for (let i = 0; i < stateCount; i++) {
-      const o = st.owners[i];
-      snapColors.push(o === null || o === undefined ? null : colorFor(st, o));
-    }
-    game._snap = {
-      owners: states.map((_, i) => st.owners[i]),
-      troops: states.map((_, i) => st.troops[i]),
-      colors: snapColors,
-      selected: selected ?? null,
-      strike: view.strike ?? null,
-      events: { captures: [], hits: [], pluses: [], moves: [] },
-    };
-    if (can3d()) {
-      // Hide the SVG board before the first paint so it never flashes while
-      // Three.js loads; the theme background shows until the 3D board is ready.
-      game.querySelector(".map")?.classList.add("map-loading");
-      attach3d(game, map, st.theme);
-    }
-  } catch {}
+  const snapColors = states.map((_, i) => {
+    const o = st.owners[i];
+    return o === null || o === undefined ? null : colorFor(st, o);
+  });
+  game._snap = {
+    owners: states.map((_, i) => st.owners[i]),
+    troops: states.map((_, i) => st.troops[i]),
+    colors: snapColors,
+    selected: view.selected ?? null,
+    strike: view.strike ?? null,
+    events: { captures: [], hits: [], pluses: [], moves: [] },
+  };
+  attach3d(game, map, st.theme);
 }
 
 function attach3d(game, map, themeKey) {
   const host = game.querySelector(".map");
   if (!host) return;
-  loadScene3d().then((mod) => {
-    if (!mod) { host.classList.remove("map-loading"); return; }
-    if (!game.isConnected || game._scene) return;
-    let handle = null;
-    try {
-      const cs = getComputedStyle(document.documentElement);
-      handle = mod.createScene(host, {
-        map, themeKey,
-        appearance: document.documentElement.dataset.appearance === "blue" ? "blue" : "red",
-        accent: cs.getPropertyValue("--accent").trim() || "#ffc93c",
-        accentStrong: cs.getPropertyValue("--accent-strong").trim() || "#ffe08a",
-        danger: "#ff4a40",
-      });
-    } catch { handle = null; }
-    if (!handle) { host.classList.remove("map-loading"); return; }
-    if (!game.isConnected) { handle.dispose(); return; }
-    game._scene = handle;
-    host.classList.add("map3d");
-    host.parentElement?.classList.add("mapwrap3d");
-    handle.onReady = () => host.classList.remove("map-loading");
-    handle.bindBadges([...host.querySelectorAll(".tile-badge")]);
-    let canHover = false;
-    try { canHover = matchMedia("(hover: hover)").matches; } catch {}
-    if (canHover) {
-      host.querySelectorAll(".tile").forEach((p) => {
-        const i = Number(p.dataset.i);
-        p.addEventListener("pointerenter", () => handle.hover(i));
-        p.addEventListener("pointerleave", () => handle.hover(null));
-      });
-    }
-    if (game._snap) handle.update(game._snap);
-  });
+  if (game._attach) clearTimeout(game._attach);
+  game._attach = null;
+  const gen = (game._attachGen = (game._attachGen || 0) + 1);
+  let attempt = 0;
+
+  const alive = () => game.isConnected && game._attachGen === gen;
+  const schedule = () => {
+    if (!alive()) return;
+    host.classList.add("map-loading");
+    const delay = RETRY_MS[Math.min(attempt, RETRY_MS.length - 1)];
+    if (attempt > 0) host.classList.add("map-retry");
+    attempt++;
+    game._attach = setTimeout(tryAttach, delay);
+  };
+
+  function tryAttach() {
+    game._attach = null;
+    if (!alive()) return;
+    if (game._scene && !game._scene.dead) return;
+    loadScene3d().then((mod) => {
+      if (!alive()) return;
+      if (game._scene && !game._scene.dead) return;
+      let handle = null;
+      try {
+        const cs = getComputedStyle(document.documentElement);
+        handle = mod.createScene(host, {
+          map, themeKey,
+          appearance: document.documentElement.dataset.appearance === "blue" ? "blue" : "red",
+          accent: cs.getPropertyValue("--accent").trim() || "#ffc93c",
+          accentStrong: cs.getPropertyValue("--accent-strong").trim() || "#ffe08a",
+          danger: "#ff4a40",
+          reduceMotion: reduceMotion(),
+        });
+      } catch { handle = null; }
+      if (!handle) { schedule(); return; }
+      game._scene = handle;
+      attempt = 0;
+      host.classList.remove("map-retry");
+      host.classList.add("map3d");
+      host.parentElement?.classList.add("mapwrap3d");
+      handle.onReady = () => { if (game._attachGen === gen) host.classList.remove("map-loading"); };
+      handle.onLost = () => {
+        if (game._attachGen !== gen) return;
+        game._scene = null;
+        host.classList.remove("map3d");
+        host.parentElement?.classList.remove("mapwrap3d");
+        attempt = 0;
+        schedule();
+      };
+      handle.bindBadges([...host.querySelectorAll(".tile-badge")]);
+      let canHover = false;
+      try { canHover = matchMedia("(hover: hover)").matches; } catch {}
+      if (canHover) {
+        host.querySelectorAll(".tile-hit").forEach((p) => {
+          const i = Number(p.dataset.i);
+          p.addEventListener("pointerenter", () => { if (game._scene === handle) handle.hover(i); });
+          p.addEventListener("pointerleave", () => { if (game._scene === handle) handle.hover(null); });
+        });
+      }
+      if (game._snap) {
+        handle.update({ ...game._snap, events: { captures: [], hits: [], pluses: [], moves: [] } });
+      }
+    }).catch(() => schedule());
+  }
+  tryAttach();
 }

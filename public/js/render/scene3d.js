@@ -1,6 +1,6 @@
 // Diorama 3D board: floating flat-shaded islands over a bobbing sea.
-// The HTML HUD, scoreboard, action bar, badges and SVG click targets stay in
-// charge of the game; this module only paints the board and projects the badges.
+// This module is the only board renderer; the HTML HUD, badges and the
+// transparent hit layer in map.js stay in charge of input and game chrome.
 import * as THREE from "../../vendor/three.module.min.js";
 
 // Ground/light palettes follow the UI shell: warm crimson & gold for the
@@ -218,6 +218,7 @@ export function createScene(host, opts = {}) {
 
   const themeKey = opts.themeKey || "classic";
   const look = opts.appearance === "blue" ? "blue" : "red";
+  const motion = opts.reduceMotion ? 0 : 1;
   const pal = PALETTES[`${themeKey}:${look}`] || PALETTES[`${themeKey}:red`] || PALETTES["classic:red"];
   const accent = new THREE.Color(opts.accent || "#ffc93c");
   const accentStrong = new THREE.Color(opts.accentStrong || "#ffe08a");
@@ -371,8 +372,8 @@ export function createScene(host, opts = {}) {
     const w = host.clientWidth, h = host.clientHeight;
     if (w < 2 || h < 2) return;
     renderer.setSize(w, h, false);
-    // Stretch the board to the frame, exactly like the SVG board's
-    // preserveAspectRatio="none": no sea or sky margin ever shows.
+    // Stretch the board to the frame exactly like the old flat board did:
+    // the board always fills the map box with no sea or sky margin.
     const halfW = map.w / 2 + 2;
     const halfH = map.h / 2 + 3;
     camera.left = -halfW; camera.right = halfW; camera.top = halfH; camera.bottom = -halfH;
@@ -433,7 +434,7 @@ export function createScene(host, opts = {}) {
 
     for (const tl of tiles) {
       const k = THREE.MathUtils.clamp((now - tl.start) / 650, 0, 1);
-      const drop = -40 * (1 - (1 - Math.pow(1 - k, 3)));
+      const drop = -40 * motion * (1 - (1 - Math.pow(1 - k, 3)));
       const targetLift = hovered === tl.i ? 4 : 0;
       tl.lift += (targetLift - tl.lift) * Math.min(1, dt * 12);
       tl.flash = Math.max(0, tl.flash - dt / 0.55);
@@ -457,8 +458,8 @@ export function createScene(host, opts = {}) {
       tl.mat.emissiveIntensity = amp;
 
       tl.token.scale.setScalar(1 + hopArc * 0.2);
-      tl.token.position.y = tl.topY + 9.5 + Math.sin(t * 1.6 + tl.i * 0.9) * 1.1 + hopArc * 5;
-      tl.token.rotation.z = Math.sin(t * 1.1 + tl.i) * 0.03;
+      tl.token.position.y = tl.topY + 9.5 + Math.sin(t * 1.6 + tl.i * 0.9) * 1.1 * motion + hopArc * 5;
+      tl.token.rotation.z = Math.sin(t * 1.1 + tl.i) * 0.03 * motion;
     }
     for (let r = rings.length - 1; r >= 0; r--) {
       const rg = rings[r];
@@ -524,6 +525,7 @@ export function createScene(host, opts = {}) {
   const handle = {
     dead: false,
     onReady: null,
+    onLost: null,
     update,
     bindBadges,
     hover(i) { hovered = i === null || i === undefined ? -1 : i; },
@@ -562,7 +564,13 @@ export function createScene(host, opts = {}) {
     host.classList.remove("map3d");
     host.parentElement?.classList.remove("mapwrap3d");
   }
-  function onLost(e) { e.preventDefault(); dispose(); }
+  function onLost(e) {
+    e.preventDefault();
+    if (disposed) return;
+    dispose();
+    // Let the game rebuild its 3D board in place instead of falling back to a flat map.
+    try { handle.onLost?.(); } catch {}
+  }
 
   canvas.addEventListener("webglcontextlost", onLost, false);
   resize();
