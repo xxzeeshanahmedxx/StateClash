@@ -168,7 +168,7 @@
 input, textarea, [contenteditable="true"] { user-select: text; -webkit-user-select: text; -ms-user-select: text; }
 ::selection { background: transparent; color: inherit; }
 input::selection, textarea::selection, [contenteditable="true"]::selection { background: rgba(255, 255, 255, .25); color: inherit; }
-html { min-height: 100%; }
+html { min-height: 100%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 [hidden] { display: none !important; }
 
 body {
@@ -180,8 +180,6 @@ body {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 /* ---------- Phone shell: the game is always a phone ---------- */

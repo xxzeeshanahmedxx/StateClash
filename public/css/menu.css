@@ -152,9 +152,9 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: filter .12s ease;
+  transition: none;
 }
-.dock-btn:hover { filter: none; }
+.dock-btn:hover, .dock-btn:active { filter: none; }
 .dock-btn:active { transform: none; box-shadow: none; }
 
 /* Side panels: full-height bar segments that run under the Solo dome. */
@@ -177,8 +177,21 @@
 }
 .dock-left { left: 0; padding-right: 14%; }
 .dock-right { right: 0; padding-left: 14%; }
-.dock-side:hover { filter: brightness(1.13); }
-.dock-side:active { filter: brightness(.9); }
+/* Brighten/dim with an overlay instead of filter: brightness(), which would
+   rasterize the label text into a filtered GPU layer and soften it. */
+.dock-side::before, .dock-side::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .12s ease;
+}
+.dock-side::before { background: #000; }
+.dock-side::after { background: #fff; }
+.dock-side:hover::after { opacity: .07; }
+.dock-side:active::after { opacity: 0; }
+.dock-side:active::before { opacity: .16; }
 .dock-side:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -5px; border-radius: 26px 26px 0 0; }
 
 .dock-icon {
@@ -208,8 +221,9 @@
   z-index: 2;
   filter: none;
 }
-.dock-main:hover { transform: translateX(-50%); filter: brightness(1.04); }
-.dock-main:active { transform: translateX(-50%); filter: brightness(.96); }
+/* Keep the dome's press transform (resets .dock-btn:active), but brighten via
+   a face overlay rather than filtering the button and its label. */
+.dock-main:hover, .dock-main:active { transform: translateX(-50%); }
 .dock-main:focus-visible { outline: none; }
 .dock-face {
   position: absolute;
@@ -226,6 +240,18 @@
   overflow: hidden;
   transition: transform .12s ease, box-shadow .12s ease;
 }
+.dock-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .12s ease;
+}
+.dock-main:hover .dock-face::after { background: #fff; opacity: .1; }
+.dock-main:active .dock-face::after { background: #000; opacity: .08; }
 .dock-main:focus-visible .dock-face {
   box-shadow: inset 0 -10px 16px rgba(0, 0, 0, .14), 0 0 0 3px var(--accent-strong);
 }
@@ -247,13 +273,12 @@
 .dock-text b {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(11.5px, 3.25vw, 13.5px);
-  line-height: 1.15;
-  letter-spacing: .035em;
+  font-size: 13px;
+  line-height: 1.25;
+  letter-spacing: .04em;
   text-transform: uppercase;
   white-space: nowrap;
   color: var(--text-soft);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
 }
 .dock-main .dock-text b {
   font-size: 16px;
@@ -763,18 +788,8 @@
   .mode-dock { height: calc(130px + env(safe-area-inset-bottom)); }
   .dock-side { top: 42px; }
   .dock-main { top: 18px; }
-  .dock-text b {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(10px, 2.8vw, 11.5px);
-    line-height: 1.15;
-    letter-spacing: .035em;
-    text-transform: uppercase;
-    white-space: nowrap;
-    color: var(--text-soft);
-    text-shadow: 0 1px 0 rgba(0, 0, 0, .55);
-  }
-  .dock-side .dock-text b { font-size: clamp(11px, 3vw, 13px); }
+  .dock-main .dock-text b { font-size: 15px; }
+  .dock-side .dock-text b { font-size: 12px; }
 }
 
 .avatar-lg { overflow: hidden; }
@@ -807,20 +822,21 @@
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 400;
-  letter-spacing: .02em;
+  letter-spacing: .025em;
   text-transform: uppercase;
   color: var(--text);
-  line-height: 1.05;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 .home-sub {
   margin-top: 4px;
   font-family: var(--font-body);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
-  line-height: 1.35;
+  color: var(--text-soft);
+  line-height: 1.45;
 }
-.home-small-btn { min-height: 36px; padding: 8px 14px; font-size: 13px; border-radius: 12px; }
+.home-small-btn { min-height: 36px; padding: 8px 14px; font-size: 14px; letter-spacing: .04em; border-radius: 12px; }
 
 /* ---------- Custom match choice ---------- */
 .custom-choice {
