@@ -1,7 +1,9 @@
 ﻿import { req, wsUrl } from "../api.js";
-import { renderGameScreen } from "../render/map.js";
+import { renderGameScreen, floatReaction, colorFor } from "../render/map.js";
 import { MAP_KEYS, mapLabel } from "/shared/maps.js";
 import { THEMES, THEME_KEYS, PLAYER_COLORS, themeColors } from "/shared/themes.js";
+import { maxSend } from "/shared/rules.js";
+import { readCustomSetup, writeCustomSetup } from "../prefs.js";
 import { icon } from "../icons.js";
 import { sfx } from "../sfx.js";
 
@@ -44,6 +46,7 @@ export function renderCustom(app) {
   }
 
   function renderCreate() {
+    const saved = readCustomSetup();
     app.innerHTML = `<div class="subpage">
       <div class="sub-top">
         <button class="icon-btn" id="back" title="Back" aria-label="Back">${icon("arrow-left", 18)}</button>
@@ -60,32 +63,38 @@ export function renderCustom(app) {
           <div class="field">
             <span class="setup-label">Format</span>
             <div class="segmented wide" id="modeGroup" role="group" aria-label="Format">
-              <button type="button" data-value="ffa" class="active">Free for all</button>
-              <button type="button" data-value="teams">Team up</button>
+              <button type="button" data-value="ffa" class="${saved.mode === "ffa" ? "active" : ""}">Free for all</button>
+              <button type="button" data-value="teams" class="${saved.mode === "teams" ? "active" : ""}">Team up</button>
             </div>
-            <input type="hidden" id="mode" value="ffa">
+            <input type="hidden" id="mode" value="${saved.mode}">
           </div>
-          <div class="field" id="tsWrap" hidden>
+          <div class="field" id="tsWrap"${saved.mode === "teams" ? "" : " hidden"}>
             <span class="setup-label">Team size</span>
             <div class="segmented wide" id="tsGroup" role="group" aria-label="Team size">
-              <button type="button" data-value="2" class="active">2 per team</button>
-              <button type="button" data-value="3">3 per team</button>
+              <button type="button" data-value="2" class="${saved.teamSize === 2 ? "active" : ""}">2 per team</button>
+              <button type="button" data-value="3" class="${saved.teamSize === 3 ? "active" : ""}">3 per team</button>
             </div>
-            <input type="hidden" id="teamSize" value="2">
+            <input type="hidden" id="teamSize" value="${saved.teamSize}">
           </div>
           <div class="field">
             <span class="setup-label">Map</span>
             <div class="segmented wide" id="mapGroup" role="group" aria-label="Map">
-              ${MAP_KEYS.map((k, i) => `<button type="button" data-value="${k}" class="${i === 0 ? "active" : ""}">${mapLabel(k)}</button>`).join("")}
+              ${MAP_KEYS.map((k) => `<button type="button" data-value="${k}" class="${saved.map === k ? "active" : ""}">${mapLabel(k)}</button>`).join("")}
             </div>
-            <input type="hidden" id="map" value="${MAP_KEYS[0]}">
+            <input type="hidden" id="map" value="${saved.map}">
           </div>
           <div class="field">
             <span class="setup-label">Map theme</span>
             <div class="theme-picker" id="themeGroup" role="group" aria-label="Map theme">
-              ${THEME_KEYS.map((k, i) => `<button type="button" class="theme-swatch${i === 0 ? " active" : ""}" data-value="${k}" style="--sw:${themeColors(k).bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
+              ${THEME_KEYS.map((k) => `<button type="button" class="theme-swatch${saved.theme === k ? " active" : ""}" data-value="${k}" style="--sw:${themeColors(k).bg}"><span class="swatch-preview"></span><span class="swatch-name">${THEMES[k].name}</span></button>`).join("")}
             </div>
-            <input type="hidden" id="theme" value="${THEME_KEYS[0]}">
+            <input type="hidden" id="theme" value="${saved.theme}">
+          </div>
+          <div class="field">
+            <div class="option-row">
+              <div><b>Key regions</b><small>Hold any 3 marked regions for 30s to win</small></div>
+              <button type="button" class="switch${saved.keyRegions ? " on" : ""}" id="keySwitch" role="switch" aria-checked="${saved.keyRegions}" aria-label="Key regions objective"><span class="switch-knob"></span></button>
+            </div>
           </div>
           <div class="err" id="cerr"></div>
           <button id="create" class="btn-wide">Create room${icon("chevron-right", 18)}</button>
@@ -95,6 +104,17 @@ export function renderCustom(app) {
 
     app.querySelector("#back").onclick = renderChoice;
 
+    function current() {
+      return {
+        mode: app.querySelector("#mode").value,
+        teamSize: Number(app.querySelector("#teamSize").value),
+        map: app.querySelector("#map").value,
+        theme: app.querySelector("#theme").value,
+        keyRegions: app.querySelector("#keySwitch").getAttribute("aria-checked") === "true",
+      };
+    }
+    function persist() { writeCustomSetup(current()); }
+
     const wireGroup = (groupId, inputId, onChange) => {
       const group = app.querySelector("#" + groupId);
       group.querySelectorAll("button").forEach((btn) => {
@@ -102,6 +122,7 @@ export function renderCustom(app) {
           group.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
           app.querySelector("#" + inputId).value = btn.dataset.value;
           if (onChange) onChange(btn.dataset.value);
+          persist();
         };
       });
     };
@@ -112,18 +133,23 @@ export function renderCustom(app) {
     wireGroup("mapGroup", "map");
     wireGroup("themeGroup", "theme");
 
+    const keySwitch = app.querySelector("#keySwitch");
+    keySwitch.onclick = () => {
+      const next = keySwitch.getAttribute("aria-checked") !== "true";
+      keySwitch.classList.toggle("on", next);
+      keySwitch.setAttribute("aria-checked", String(next));
+      persist();
+    };
+
     app.querySelector("#create").onclick = async () => {
       const err = app.querySelector("#cerr");
       err.textContent = "";
+      const setup = current();
+      persist();
       try {
         const d = await req("/custom/create", {
           method: "POST",
-          body: {
-            mode: app.querySelector("#mode").value,
-            teamSize: Number(app.querySelector("#teamSize").value),
-            theme: app.querySelector("#theme").value,
-            map: app.querySelector("#map").value,
-          },
+          body: setup,
         });
         connectRoom(app, d.roomId, { code: d.code });
       } catch (e) { err.textContent = e.message; }
@@ -221,13 +247,14 @@ export function startQueue(app) {
 export function connectRoom(app, roomId, opts = {}) {
   const sc = window.sc;
   const myId = "u" + sc.user.id;
-  let ws = null, st = null, selected = null, note = "", finished = false, pendingFrom = null;
+  let ws = null, st = null, selected = null, pending = null, note = "", finished = false, pendingFrom = null;
   let online = null, reconnecting = false, everState = false, retry = 0;
-  let retryTimer = null, pingTimer = null, lastSeen = 0, banner = null, bannerText = null;
+  let retryTimer = null, pingTimer = null, lastSeen = 0, banner = null, bannerText = null, keyTimer = null;
 
   const clearTimers = () => {
     clearTimeout(retryTimer); retryTimer = null;
     clearInterval(pingTimer); pingTimer = null;
+    clearInterval(keyTimer); keyTimer = null;
   };
   const cleanup = () => {
     finished = true;
@@ -306,16 +333,17 @@ export function connectRoom(app, roomId, opts = {}) {
 
   function onDrop() {
     if (finished) return;
+    clearInterval(keyTimer); keyTimer = null;
     clearInterval(pingTimer); pingTimer = null;
     reconnecting = true;
-    selected = null; pendingFrom = null;
+    selected = null; pending = null; pendingFrom = null;
     if (!everState && retry >= 3) {
       reconnecting = false;
       showBanner("Couldn't connect to the match", "retry");
       return;
     }
-    if (everState) showBanner("Connection lost â€” reconnectingâ€¦", "leave");
-    else showBanner("Connectingâ€¦");
+    if (everState) showBanner("Connection lost — reconnecting…", "leave");
+    else showBanner("Connecting…");
     const delay = everState ? Math.min(8000, 500 * Math.pow(1.7, retry)) : Math.min(1500, 350 * (retry + 1));
     retry++;
     clearTimeout(retryTimer);
@@ -356,6 +384,11 @@ export function connectRoom(app, roomId, opts = {}) {
         if (st && st.status === "lobby") drawLobby();
         return;
       }
+      if (m.type === "reaction") {
+        if (!st) return;
+        floatReaction(app, { name: m.name, emoji: m.emoji, color: colorFor(st, m.id) });
+        return;
+      }
       if (m.type === "state") {
         st = m.state;
         const wasReconnect = reconnecting;
@@ -363,13 +396,22 @@ export function connectRoom(app, roomId, opts = {}) {
         reconnecting = false;
         retry = 0;
         hideBanner();
-        if (wasReconnect) { selected = null; pendingFrom = null; }
-        if (st.status === "lobby") { note = ""; drawLobby(); }
-        else {
-          if (selected !== null && st.owners[selected] !== myId) selected = null;
+        if (wasReconnect) { selected = null; pending = null; pendingFrom = null; }
+        if (st.status === "lobby") {
+          note = "";
+          selected = null; pending = null;
+          drawLobby();
+        } else {
+          if (selected !== null && st.owners[selected] !== myId) { selected = null; pending = null; }
+          if (pending) {
+            const max = selected !== null ? maxSend(st.troops[selected]) : 0;
+            if (selected === null || st.status !== "playing" || st.owners[pending.to] === myId || max < 1) pending = null;
+            else pending.send = pending.auto ? max : Math.min(max, Math.max(1, pending.send));
+          }
           const lf = pendingFrom;
           pendingFrom = null;
           drawGame(lf, m.moves);
+          syncKeyTicker();
         }
       } else if (m.type === "error") {
         note = m.message;
@@ -389,6 +431,21 @@ export function connectRoom(app, roomId, opts = {}) {
 
   window.addEventListener("online", onOnline);
   document.addEventListener("visibilitychange", onVisible);
+
+  // While someone is holding 3+ key regions, redraw once a second so the
+  // hold countdown stays live (the server's state only arrives on changes).
+  function syncKeyTicker() {
+    const holding = !!(st && st.status === "playing" && st.keyRegions && st.keyHold && Object.keys(st.keyHold).length);
+    if (holding && !keyTimer) {
+      keyTimer = setInterval(() => {
+        if (finished || !st || st.status !== "playing" || reconnecting) return;
+        if (!st.keyHold || !Object.keys(st.keyHold).length) { clearInterval(keyTimer); keyTimer = null; return; }
+        drawGame();
+      }, 1000);
+    } else if (!holding && keyTimer) {
+      clearInterval(keyTimer); keyTimer = null;
+    }
+  }
 
   function drawLobby() {
     const isHost = st.hostId === myId;
@@ -430,6 +487,7 @@ export function connectRoom(app, roomId, opts = {}) {
           </div>
           <p class="room-hint">Share this code with friends so they can join.</p>
         </div>` : ""}
+        ${st.keyRegions ? `<div class="lobby-rules"><span class="chip">${icon("star", 13)} Key regions on</span><span>Hold any 3 marked regions for 30s to win</span></div>` : ""}
         <div class="lobby-players">
           <div class="lobby-head"><span class="setup-label">Players</span><span class="lobby-count">${st.players.length}/${capacity}</span></div>
           <div class="slot-list">${slots}</div>
@@ -459,7 +517,7 @@ export function connectRoom(app, roomId, opts = {}) {
     const startBtn = app.querySelector("#start");
     if (startBtn) startBtn.onclick = () => {
       note = "";
-      if (!sendMsg({ type: "start" })) { note = "Reconnectingâ€¦"; drawLobby(); }
+      if (!sendMsg({ type: "start" })) { note = "Reconnecting…"; drawLobby(); }
     };
   }
 
@@ -468,9 +526,22 @@ export function connectRoom(app, roomId, opts = {}) {
     note = "";
     if (selected === null) {
       if (st.owners[i] === myId) {
-        if (st.troops[i] > 1) { selected = i; sfx("select"); }
+        if (st.troops[i] > 1) { selected = i; pending = null; sfx("select"); }
         else { note = "Need 2+ troops"; sfx("deny"); }
       } else { note = "Select your division first"; sfx("deny"); }
+    } else if (pending) {
+      if (i === pending.to) {
+        selected = null; pending = null;
+        sfx("cancel");
+      } else if (st.owners[i] === myId) {
+        if (i === selected) { selected = null; pending = null; sfx("cancel"); }
+        else if (st.troops[i] > 1) { selected = i; pending = null; sfx("select"); }
+        else { selected = null; pending = null; sfx("deny"); }
+      } else {
+        pending.to = i;
+        pending.send = Math.min(maxSend(st.troops[selected]), Math.max(1, pending.send));
+        sfx("select");
+      }
     } else if (i === selected) {
       selected = null;
       sfx("cancel");
@@ -478,14 +549,9 @@ export function connectRoom(app, roomId, opts = {}) {
       if (st.troops[i] > 1) { selected = i; sfx("select"); }
       else { selected = null; sfx("deny"); }
     } else {
-      if (!sendMsg({ type: "attack", from: selected, to: i })) {
-        note = "Reconnectingâ€¦";
-        sfx("deny");
-        return;
-      }
-      sfx("attack");
-      pendingFrom = selected;
-      selected = null;
+      const max = maxSend(st.troops[selected]);
+      if (max < 1) { selected = null; note = "Need 2+ troops"; sfx("deny"); }
+      else { pending = { to: i, send: max, auto: true }; sfx("select"); }
     }
     drawGame();
   }
@@ -493,20 +559,71 @@ export function connectRoom(app, roomId, opts = {}) {
   function cancelSel() {
     note = "";
     selected = null;
+    pending = null;
     drawGame();
+  }
+
+  function adjustSend(delta) {
+    if (!st || st.status !== "playing" || reconnecting || !pending || selected === null) return;
+    const max = maxSend(st.troops[selected]);
+    const next = Math.min(max, Math.max(1, pending.send + delta));
+    if (next === pending.send) return;
+    pending.send = next;
+    pending.auto = false;
+    drawGame();
+  }
+
+  function confirmAttack() {
+    if (!st || st.status !== "playing" || reconnecting || !pending || selected === null) return;
+    const from = selected, to = pending.to;
+    const max = maxSend(st.troops[from]);
+    if (max < 1) { pending = null; selected = null; note = "Need 2+ troops"; sfx("deny"); drawGame(); return; }
+    const amount = Math.min(max, Math.max(1, Math.floor(pending.send) || 1));
+    if (!sendMsg({ type: "attack", from, to, amount })) {
+      note = "Reconnecting…";
+      sfx("deny");
+      return;
+    }
+    pendingFrom = from;
+    selected = null;
+    pending = null;
+    drawGame();
+  }
+
+  function sendReaction(emoji) {
+    if (!st || st.status !== "playing" || reconnecting) return false;
+    return sendMsg({ type: "react", emoji });
   }
 
   function drawGame(lastFrom, moves) {
     renderGameScreen(app, st, {
       myId, selected, note, allowAgain: false, onCancel: cancelSel, lastFrom, moves,
+      attack: pending,
+      reactions: { send: sendReaction },
       title: st.label || opts.label || "Online",
     });
     app.querySelector("#btnLeave").onclick = leave;
     app.querySelector("#btnMenu")?.addEventListener("click", leave);
     app.querySelector(".sel-cancel")?.addEventListener("click", cancelSel);
+    app.querySelector("#btnCancelSel")?.addEventListener("click", cancelSel);
+    app.querySelector("#sendMinus")?.addEventListener("click", () => adjustSend(-1));
+    app.querySelector("#sendPlus")?.addEventListener("click", () => adjustSend(1));
+    app.querySelector("#sendHalf")?.addEventListener("click", () => {
+      if (!pending || selected === null) return;
+      const max = maxSend(st.troops[selected]);
+      pending.auto = false;
+      pending.send = Math.max(1, Math.floor(max / 2));
+      drawGame();
+    });
+    app.querySelector("#sendAll")?.addEventListener("click", () => {
+      if (!pending || selected === null) return;
+      pending.auto = true;
+      pending.send = Math.max(1, maxSend(st.troops[selected]));
+      drawGame();
+    });
+    app.querySelector("#btnAttack")?.addEventListener("click", confirmAttack);
     app.querySelectorAll("[data-i]").forEach((el) => { el.onclick = () => pick(Number(el.dataset.i)); });
   }
 
   open();
 }
-

@@ -14,6 +14,10 @@ const PALETTES = {
   "desert:blue": { landTint: "#95725a", tintAmt: 0.17, sat: 0.74, lum: 0.89, neutral: "#8b7969", tokenTint: "#3e2f24", tokenAmt: 0.22, sun: 0xffe8c4, hemiSky: 0xfff0e0, hemiGround: 0x65503f, shadow: 0.58, exposure: 1.0 },
   "arctic:red": { landTint: "#a0b8cc", tintAmt: 0.17, sat: 0.68, lum: 0.94, neutral: "#98aec2", tokenTint: "#3e5468", tokenAmt: 0.22, sun: 0xf6fbff, hemiSky: 0xeef9ff, hemiGround: 0x6f8ca3, shadow: 0.52, exposure: 1.0 },
   "arctic:blue": { landTint: "#8ca9c4", tintAmt: 0.17, sat: 0.70, lum: 0.94, neutral: "#86a1bb", tokenTint: "#354c66", tokenAmt: 0.22, sun: 0xf4f9ff, hemiSky: 0xe8f4ff, hemiGround: 0x5f7d98, shadow: 0.56, exposure: 1.0 },
+  "volcanic:red": { landTint: "#7a4438", tintAmt: 0.19, sat: 0.74, lum: 0.82, neutral: "#66403a", tokenTint: "#2c1511", tokenAmt: 0.28, sun: 0xffc49a, hemiSky: 0xffd6bd, hemiGround: 0x3d1a15, shadow: 0.62, exposure: 1.0 },
+  "volcanic:blue": { landTint: "#6a4a52", tintAmt: 0.19, sat: 0.72, lum: 0.82, neutral: "#5b434d", tokenTint: "#241326", tokenAmt: 0.28, sun: 0xffd8c8, hemiSky: 0xffe2d8, hemiGround: 0x331c2c, shadow: 0.62, exposure: 1.0 },
+  "neon:red": { landTint: "#5547a8", tintAmt: 0.19, sat: 0.84, lum: 0.86, neutral: "#443a86", tokenTint: "#180f3d", tokenAmt: 0.28, sun: 0xe2d8ff, hemiSky: 0xefe4ff, hemiGround: 0x241a58, shadow: 0.54, exposure: 1.0 },
+  "neon:blue": { landTint: "#3f63b4", tintAmt: 0.19, sat: 0.84, lum: 0.86, neutral: "#3a5390", tokenTint: "#0e1d45", tokenAmt: 0.28, sun: 0xd8ebff, hemiSky: 0xe4f2ff, hemiGround: 0x172a5c, shadow: 0.54, exposure: 1.0 },
 };
 
 function polyShape(d, gap, w, h) {
@@ -42,7 +46,7 @@ function makeTileTexture(themeKey) {
   c.width = c.height = size;
   const g = c.getContext("2d");
   if (!g) return null;
-  let seed = themeKey === "desert" ? 9127 : themeKey === "arctic" ? 4421 : 1337;
+  let seed = themeKey === "desert" ? 9127 : themeKey === "arctic" ? 4421 : themeKey === "volcanic" ? 6607 : themeKey === "neon" ? 8219 : 1337;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   const wrap = (x, y, fn) => {
     for (let dx = -size; dx <= size; dx += size) {
@@ -55,7 +59,7 @@ function makeTileTexture(themeKey) {
   };
   // Clean, bright base so the tile colour stays vivid (a near-white map
   // multiplies with the tile colour instead of greying it).
-  const base = themeKey === "desert" ? "#faf4ea" : themeKey === "arctic" ? "#f5fafe" : "#f7f3ec";
+  const base = themeKey === "desert" ? "#faf4ea" : themeKey === "arctic" ? "#f5fafe" : themeKey === "neon" ? "#f4f2ff" : "#f7f3ec";
   g.fillStyle = base;
   g.fillRect(0, 0, size, size);
 
@@ -127,6 +131,63 @@ function makeTileTexture(themeKey) {
       g.beginPath();
       g.arc(rnd() * size, rnd() * size, 0.5 + rnd() * 0.9, 0, Math.PI * 2);
       g.fill();
+    }
+  } else if (themeKey === "volcanic") {
+    // Cracked basalt: branching dark fissures with a faint ember rim.
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    for (let k = 0; k < 11; k++) {
+      let x = rnd() * size, y = rnd() * size;
+      const pts = [[x, y]];
+      let ang = rnd() * Math.PI * 2;
+      const steps = 3 + Math.floor(rnd() * 5);
+      for (let s = 0; s < steps; s++) {
+        ang += (rnd() - 0.5) * 1.35;
+        x += Math.cos(ang) * (12 + rnd() * 22);
+        y += Math.sin(ang) * (12 + rnd() * 22);
+        pts.push([x, y]);
+      }
+      const w = 0.9 + rnd() * 1.0;
+      for (let pass = 0; pass < 2; pass++) {
+        g.strokeStyle = pass ? `rgba(255,168,104,${0.16 + rnd() * 0.10})` : `rgba(46,22,18,${0.20 + rnd() * 0.10})`;
+        g.lineWidth = pass ? w * 1.5 : w;
+        g.beginPath();
+        pts.forEach(([px, py], idx) => {
+          const ox = pass ? 1.4 : 0, oy = pass ? 1.4 : 0;
+          idx ? g.lineTo(px + ox, py + oy) : g.moveTo(px + ox, py + oy);
+        });
+        g.stroke();
+      }
+    }
+    // Sparse glowing embers.
+    for (let k = 0; k < 26; k++) {
+      g.fillStyle = `rgba(255,206,150,${0.18 + rnd() * 0.18})`;
+      g.beginPath();
+      g.arc(rnd() * size, rnd() * size, 0.6 + rnd() * 1.0, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (themeKey === "neon") {
+    // Synthwave grid: crisp bright lines with a soft glow and tiny node dots.
+    const cells = 8, stepN = size / cells;
+    g.lineCap = "square";
+    for (let pass = 0; pass < 2; pass++) {
+      g.strokeStyle = pass ? `rgba(255,255,255,${0.20})` : `rgba(36,24,86,${0.14})`;
+      g.lineWidth = pass ? 2.4 : 1.0;
+      g.beginPath();
+      for (let k = 0; k <= cells; k++) {
+        const p = k * stepN;
+        g.moveTo(0, p); g.lineTo(size, p);
+        g.moveTo(p, 0); g.lineTo(p, size);
+      }
+      g.stroke();
+    }
+    for (let ky = 0; ky <= cells; ky++) {
+      for (let kx = 0; kx <= cells; kx++) {
+        g.fillStyle = `rgba(255,255,255,${0.30 + rnd() * 0.16})`;
+        g.beginPath();
+        g.arc(kx * stepN, ky * stepN, 1.3, 0, Math.PI * 2);
+        g.fill();
+      }
     }
   } else {
     // Clean woven linen: crisp criss-cross threads with a subtle twill sheen.

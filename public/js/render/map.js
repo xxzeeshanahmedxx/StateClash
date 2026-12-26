@@ -1,7 +1,11 @@
 import { getMap, mapLabel } from "/shared/maps.js";
 import { PLAYER_COLORS, THEMES, themeColors } from "/shared/themes.js";
-import { didWin } from "/shared/rules.js";
-import { icon } from "../icons.js";
+import {
+  didWin, keyRegionIndices, sideKey, maxSend, attackOutcome,
+  KEY_REGIONS_NEEDED, KEY_HOLD_MS,
+} from "/shared/rules.js";
+import { REACTIONS, REACTION_COOLDOWN_MS, isTextReaction } from "/shared/reactions.js";
+import { icon, iconFilled } from "../icons.js";
 import { sfx } from "../sfx.js";
 
 let scene3dPromise = null;
@@ -60,6 +64,129 @@ function overlayHtml(won, allowAgain) {
     </div></div>`;
 }
 
+function reactionDockHtml() {
+  return `<div class="react-dock">
+    <div class="react-pop" hidden role="group" aria-label="Quick reactions">
+      ${REACTIONS.map((r) => `<button type="button" data-emoji="${r.emoji}" aria-label="${esc(r.label)}"${r.text ? ' class="txt"' : ""}>${r.emoji}</button>`).join("")}
+    </div>
+    <button type="button" class="react-btn" aria-label="Send reaction" aria-expanded="false" title="React">${icon("smile", 20)}</button>
+  </div>`;
+}
+
+function sideInfo(st, sk, mySide) {
+  if (sk[0] === "t") {
+    const team = Number(sk.slice(1));
+    const member = st.players.find((p) => p.team === team);
+    return { name: `Team ${team + 1}`, color: colorFor(st, member ? member.id : null), mine: mySide === sk };
+  }
+  const id = sk.slice(1);
+  const p = st.players.find((x) => x.id === id);
+  return { name: p ? p.name : id, color: colorFor(st, id), mine: mySide === sk };
+}
+
+function secondsLeft(since) {
+  const elapsed = Math.max(0, Date.now() - since);
+  return Math.ceil(Math.max(0, KEY_HOLD_MS - elapsed) / 1000);
+}
+
+// Objective tracker shown in the bottom bar while Key regions is on.
+function keyTrackerHtml(st, myId) {
+  const keys = keyRegionIndices(st);
+  const counts = new Map();
+  for (const i of keys) {
+    const o = st.owners[i];
+    if (o === null || o === undefined) continue;
+    const sk = sideKey(st, o);
+    counts.set(sk, (counts.get(sk) || 0) + 1);
+  }
+  const me = st.players.find((p) => p.id === myId);
+  const mySide = st.mode === "teams" && me && me.team !== null && me.team !== undefined ? "t" + me.team : "p" + myId;
+  const hold = st.keyHold || {};
+  const mySince = hold[mySide];
+  const myTimer = mySince !== null && mySince !== undefined ? `<em>${secondsLeft(mySince)}s</em>` : "";
+  const others = Object.keys(hold)
+    .filter((sk) => sk !== mySide && hold[sk] !== null && hold[sk] !== undefined)
+    .map((sk) => {
+      const info = sideInfo(st, sk, mySide);
+      return `<span class="key-side" style="--c:${info.color}"><i class="key-dot"></i>${esc(info.name)} <b>${counts.get(sk) || 0}/${KEY_REGIONS_NEEDED}</b> <em>${secondsLeft(hold[sk])}s</em></span>`;
+    }).join("");
+  return `<div class="key-track" role="status" aria-label="Key regions objective: hold ${KEY_REGIONS_NEEDED} marked regions for ${KEY_HOLD_MS / 1000} seconds to win">
+    <span class="key-label">${iconFilled("star", 12)} Key regions</span>
+    <span class="key-side mine" style="--c:${colorFor(st, myId)}"><i class="key-dot"></i>${st.mode === "teams" ? "Your team" : "You"} <b>${counts.get(mySide) || 0}/${KEY_REGIONS_NEEDED}</b> ${myTimer}</span>
+    ${others}
+  </div>`;
+}
+
+// Bottom action bar: nothing, "tap a target" hint, the troop-amount picker with
+// capture preview, or the key-regions tracker.
+function battleBarHtml(st, view, map) {
+  if (st.status !== "playing") return "";
+  const { myId } = view;
+  const note = view.note || "";
+  const myColor = colorFor(st, myId);
+  const selected = Number.isInteger(view.selected) ? view.selected : null;
+  const validSel = selected !== null && selected >= 0 && selected < map.states.length
+    && st.owners[selected] === myId && st.troops[selected] > 1;
+  const atk = view.attack;
+  const validAtk = validSel && atk && Number.isInteger(atk.to) && atk.to >= 0 && atk.to < map.states.length
+    && atk.to !== selected && st.owners[atk.to] !== myId;
+
+  if (validAtk) {
+    const max = maxSend(st.troops[selected]);
+    const send = Math.min(max, Math.max(1, Math.floor(Number(atk.send)) || 1));
+    const outcome = attackOutcome(send, st.troops[atk.to]);
+    const preview = outcome.captured ? `Captures · ${outcome.left} left` : `Repelled · ${outcome.left} left`;
+    const pct = max > 0 ? Math.round((send / max) * 100) : 0;
+    return `<div class="bb-row bb-head">
+        <span class="bb-dot" style="--c:${myColor}"></span>
+        <span class="bb-title">Send troops</span>
+        <span class="bb-preview ${outcome.captured ? "good" : "bad"}" role="status" aria-live="polite">${preview}</span>
+        <button type="button" class="bb-x" id="btnCancelSel" aria-label="Cancel attack" title="Cancel">×</button>
+      </div>
+      <div class="bb-row bb-controls">
+        <div class="bb-step" role="group" aria-label="Troops to send">
+          <button type="button" id="sendMinus" aria-label="Send one fewer"${send <= 1 ? " disabled" : ""}>${icon("minus", 16)}</button>
+          <b class="bb-amount" id="sendAmount" aria-live="polite">${send}</b>
+          <button type="button" id="sendPlus" aria-label="Send one more"${send >= max ? " disabled" : ""}>${icon("plus", 16)}</button>
+        </div>
+        <div class="bb-chips" role="group" aria-label="Quick amounts">
+          <button type="button" id="sendHalf"${max <= 1 ? " disabled" : ""}>Half</button>
+          <button type="button" id="sendAll"${send === max ? " disabled" : ""}>All</button>
+        </div>
+        <button type="button" id="btnAttack" class="bb-go">Attack</button>
+      </div>
+      <div class="bb-meter" aria-hidden="true"><i style="width:${pct}%"></i></div>`;
+  }
+  if (validSel) {
+    return `<div class="bb-row bb-head">
+        <span class="bb-dot" style="--c:${myColor}"></span>
+        <span class="bb-title">${st.troops[selected]} troops ready</span>
+        <span class="bb-hint">Tap a target</span>
+        <button type="button" class="bb-x" id="btnCancelSel" aria-label="Deselect division" title="Deselect">×</button>
+      </div>`;
+  }
+  if (note) {
+    return `<div class="bb-row bb-head"><span class="bb-title bb-note" role="status" aria-live="polite">${esc(note)}</span></div>`;
+  }
+  if (st.keyRegions) return keyTrackerHtml(st, myId);
+  return "";
+}
+
+function syncBattleBar(game, st, view, map) {
+  const bar = game.querySelector(":scope > .battle-bar");
+  if (!bar) return;
+  const html = battleBarHtml(st, view, map);
+  if (bar._h !== html) {
+    bar._h = html;
+    bar.innerHTML = html;
+    bar.hidden = !html;
+    bar.classList.toggle("attacking", /btnAttack/.test(html));
+    bar.classList.toggle("selecting", /Tap a target/.test(html));
+    bar.classList.toggle("keying", /key-track/.test(html));
+    bar.classList.toggle("noting", /bb-note/.test(html));
+  }
+}
+
 // Rebuild only when switching to a different game; otherwise update in place so
 // the board never re-mounts (and never re-plays its fade-in) on every tick.
 export function renderGameScreen(root, st, view) {
@@ -82,6 +209,7 @@ function patchGameScreen(game, st, view, map) {
   const cls = `game theme-${st.theme}`;
   if (game.className !== cls) game.className = cls;
   if (game._neutral !== theme.tile) { game.style.setProperty("--neutral", theme.tile); game._neutral = theme.tile; }
+  game._sendReaction = typeof view.reactions?.send === "function" ? view.reactions.send : null;
 
   const title = game.querySelector(".gtitle");
   const titleText = view.title || st.label || "StateClash";
@@ -101,6 +229,8 @@ function patchGameScreen(game, st, view, map) {
   if (who.getAttribute("aria-label") !== whoLabel) who.setAttribute("aria-label", whoLabel);
   const ini = me ? initialOf(nameText) : "";
   if (whoDot.textContent !== ini) whoDot.textContent = ini;
+
+  syncBattleBar(game, st, view, map);
 
   const events = { captures: [], hits: [], pluses: [], moves: [] };
   const queuedMoves = Array.isArray(view.moves) ? view.moves.length : 0;
@@ -143,7 +273,7 @@ function patchGameScreen(game, st, view, map) {
         // Lost troops without losing the region: it was attacked and held (my own attack origins are skipped).
         events.hits.push(i);
       } else if (troops > prevTroops && !isNeutral) {
-        // Income arrives silently (+1 every 10s): float it, no timer UI.
+        // Income arrives silently (+1 every 5s): float it, no timer UI.
         floatPlus(b);
         events.pluses.push(i);
       }
@@ -152,9 +282,9 @@ function patchGameScreen(game, st, view, map) {
     b._tr = troops;
 
     if (b._c !== color) { b.style.setProperty("--c", color); b._c = color; }
-    const num = b.firstElementChild;
+    const num = b.querySelector(".tb-num");
     const t = String(troops);
-    if (num.textContent !== t) {
+    if (num && num.textContent !== t) {
       num.textContent = t;
       if (b._t !== undefined && b._t !== troops) popNum(num);
     }
@@ -207,12 +337,15 @@ function mountGameScreen(root, st, view, map, playersKey) {
     `<path class="tile-hit" data-i="${i}" d="${s.d}" aria-label="Division ${i + 1}"></path>`
   ).join("");
 
-  const badges = states.map((s, i) =>
-    `<span class="tile-badge" data-i="${i}" style="left:${s.x}%;top:${s.y}%;--c:${colorFor(st, st.owners[i])}"><span class="tb-num">${st.troops[i]}</span></span>`
-  ).join("");
+  const keySet = st.keyRegions ? new Set(keyRegionIndices(st)) : null;
+  const badges = states.map((s, i) => {
+    const key = keySet && keySet.has(i);
+    return `<span class="tile-badge${key ? " is-key" : ""}" data-i="${i}" style="left:${s.x}%;top:${s.y}%;--c:${colorFor(st, st.owners[i])}">${key ? '<span class="tb-key" aria-hidden="true">★</span>' : ""}<span class="tb-num">${st.troops[i]}</span></span>`;
+  }).join("");
 
   const overlay = st.status === "ended" ? overlayHtml(didWin(st, myId), view.allowAgain) : "";
   const initial = me ? initialOf(me.name) : "";
+  const withReactions = !!view.reactions;
 
   root.innerHTML = `<div class="${`game theme-${st.theme}`}" data-map="${esc(map.key)}" data-players="${esc(playersKey)}" style="--neutral:${theme.tile}">
     <header class="hud">
@@ -231,13 +364,16 @@ function mountGameScreen(root, st, view, map, playersKey) {
           ${hits}
         </svg>
         <div class="map-badges">${badges}</div>
+        ${withReactions ? reactionDockHtml() : ""}
       </div>
     </div>
+    <div class="battle-bar" hidden></div>
     ${overlay}
   </div>`;
 
   const game = root.querySelector(":scope > .game");
   game._neutral = theme.tile;
+  game._sendReaction = typeof view.reactions?.send === "function" ? view.reactions.send : null;
   // Seed caches so the first patch doesn't replay effects.
   const badgeEls = game.querySelectorAll(".tile-badge");
   for (let i = 0; i < states.length; i++) {
@@ -261,7 +397,67 @@ function mountGameScreen(root, st, view, map, playersKey) {
     strike: view.strike ?? null,
     events: { captures: [], hits: [], pluses: [], moves: [] },
   };
+  syncBattleBar(game, st, view, map);
+  if (withReactions) wireReactions(game);
   attach3d(game, map, st.theme);
+}
+
+function wireReactions(game) {
+  const dock = game.querySelector(".react-dock");
+  if (!dock) return;
+  const pop = dock.querySelector(".react-pop");
+  const btn = dock.querySelector(".react-btn");
+  const close = () => {
+    pop.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+  };
+  btn.onclick = () => {
+    const open = pop.hidden;
+    pop.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  };
+  let cooling = false, timer = null;
+  const setCooling = (on) => {
+    cooling = on;
+    dock.classList.toggle("cooling", on);
+    pop.querySelectorAll("button").forEach((b) => { b.disabled = on; });
+    clearTimeout(timer);
+    timer = null;
+    if (on) {
+      timer = setTimeout(() => {
+        if (!game.isConnected) return;
+        setCooling(false);
+      }, REACTION_COOLDOWN_MS);
+    }
+  };
+  pop.querySelectorAll("[data-emoji]").forEach((b) => {
+    b.onclick = () => {
+      if (cooling) return;
+      const send = game._sendReaction;
+      if (typeof send !== "function") return;
+      const ok = send(b.dataset.emoji);
+      if (ok === false) return;
+      setCooling(true);
+      close();
+    };
+  });
+}
+
+// Floating reaction bubble (online matches): slides up from above the bottom
+// bar with the sender's player colour, name and preset reaction.
+export function floatReaction(root, r) {
+  const game = root?.classList?.contains("game") ? root : root?.querySelector?.(":scope > .game");
+  if (!game || !r || !r.emoji) return;
+  const live = game.querySelectorAll(".react-float").length;
+  const el = document.createElement("div");
+  el.className = "react-float";
+  el.style.bottom = `calc(150px + ${Math.min(live, 4) * 44}px)`;
+  const textChip = isTextReaction(r.emoji);
+  el.innerHTML = `<span class="rf-dot" style="--c:${esc(r.color || "var(--accent)")}"></span><span class="rf-emoji${textChip ? " txt" : ""}">${esc(r.emoji)}</span><span class="rf-name">${esc(r.name || "")}</span>`;
+  game.appendChild(el);
+  const kill = () => el.remove();
+  el.addEventListener("animationend", kill, { once: true });
+  setTimeout(kill, 2200);
 }
 
 function attach3d(game, map, themeKey) {

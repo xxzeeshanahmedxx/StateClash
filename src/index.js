@@ -144,15 +144,16 @@ export default {
         const b = await request.json().catch(() => ({}));
         const mode = b.mode === "teams" ? "teams" : "ffa";
         const teamSize = [2, 3].includes(b.teamSize) ? b.teamSize : 2;
-        const theme = ["classic", "desert", "arctic"].includes(b.theme) ? b.theme : "classic";
+        const theme = ["classic", "desert", "arctic", "volcanic", "neon"].includes(b.theme) ? b.theme : "classic";
         const map = ["heartland", "wilds", "isles"].includes(b.map) ? b.map : "heartland";
+        const keyRegions = !!b.keyRegions;
         const roomId = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
         const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n % 32]).join("");
         await env.DB.prepare("INSERT INTO rooms (code, room_id, created_at) VALUES (?, ?, ?)").bind(code, roomId, Date.now()).run();
         const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(roomId));
         const initRes = await stub.fetch("https://do/init", {
           method: "POST",
-          body: JSON.stringify({ roomId, code, mode, teamSize, theme, map, hostId: "u" + user.id, hostName: user.username }),
+          body: JSON.stringify({ roomId, code, mode, teamSize, theme, map, keyRegions, hostId: "u" + user.id, hostName: user.username }),
         });
         if (!initRes.ok) return json({ error: "Could not create room" }, 500);
         return json({ roomId, code });

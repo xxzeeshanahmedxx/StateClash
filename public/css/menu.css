@@ -485,7 +485,7 @@
 .card-head p { font-size: 12px; line-height: 1.45; color: var(--muted); }
 .field { margin-bottom: 14px; }
 .field:last-of-type { margin-bottom: 0; }
-.theme-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.theme-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 7px; }
 .theme-swatch {
   display: flex;
   flex-direction: column;
@@ -889,3 +889,34 @@
   color: var(--muted);
   line-height: 1.4;
 }
+
+/* ---------- Optional objectives (setup cards + lobby) ---------- */
+.option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: rgba(var(--field-rgb), .5);
+}
+.option-row > div { min-width: 0; }
+.option-row b { display: block; font-size: 13px; font-weight: 800; color: var(--text); }
+.option-row small { display: block; margin-top: 2px; font-size: 11px; font-weight: 600; line-height: 1.35; color: var(--muted); }
+.lobby-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 1px solid rgba(var(--accent-rgb), .28);
+  background: rgba(var(--accent-rgb), .07);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-soft);
+}
+.lobby-rules .chip { flex: none; }

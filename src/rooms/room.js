@@ -1,5 +1,6 @@
 import { createGame, income, attack, didWin } from "../../public/shared/rules.js";
 import { botAct } from "../../public/shared/bots.js";
+import { REACTION_EMOJIS, REACTION_COOLDOWN_MS } from "../../public/shared/reactions.js";
 import { json } from "../auth.js";
 
 const MAX_PLAYERS = 6;
@@ -14,6 +15,7 @@ export class GameRoom {
     this.online = new Map();
     this.timer = null;
     this.tickN = 0;
+    this.reactAt = new Map();
     this.state.blockConcurrencyWhile(async () => {
       this.gs = (await this.state.storage.get("gs")) || null;
       if (this.gs && this.gs.status === "playing") this.ensureTimer();
@@ -38,6 +40,7 @@ export class GameRoom {
       mode: b.mode, teamSize: b.mode === "teams" ? (b.teamSize || 2) : 0,
       theme: b.theme || "classic", map: b.map || "heartland", label: b.label || (b.autostart ? "Quick Match" : "Custom Match"),
       code: b.code || "", hostId: b.hostId, players,
+      keyRegions: !!b.keyRegions,
       owners: {}, troops: {}, stats: {},
       lastTick: Date.now(), startedAt: 0, endedAt: 0, winner: null,
     };
@@ -49,7 +52,7 @@ export class GameRoom {
   }
 
   freshGame(players) {
-    const g = createGame({ players, theme: this.gs.theme, map: this.gs.map, mode: this.gs.mode, label: this.gs.label });
+    const g = createGame({ players, theme: this.gs.theme, map: this.gs.map, mode: this.gs.mode, label: this.gs.label, keyRegions: !!this.gs.keyRegions });
     g.code = this.gs.code;
     return g;
   }
@@ -149,10 +152,25 @@ export class GameRoom {
         return this.send(ws, { type: "error", message: "Bad attack" });
       }
       income(gs, Date.now());
-      const res = attack(gs, userId, from, to);
+      const amount = msg.amount === undefined || msg.amount === null ? undefined : Number(msg.amount);
+      const res = attack(gs, userId, from, to, amount);
       if (!res.ok) return this.send(ws, { type: "error", message: res.error });
       (this.pendingMoves || (this.pendingMoves = [])).push({ from, to });
       await this.afterChange();
+      return;
+    }
+    if (msg.type === "react") {
+      if (gs.status !== "playing") return;
+      if (!(gs.players || []).some((p) => p.id === userId)) return;
+      const emoji = String(msg.emoji || "");
+      if (!REACTION_EMOJIS.includes(emoji)) return;
+      const now = Date.now();
+      const last = this.reactAt.get(userId) || 0;
+      if (now - last < REACTION_COOLDOWN_MS) return;
+      this.reactAt.set(userId, now);
+      const player = gs.players.find((p) => p.id === userId);
+      const data = JSON.stringify({ type: "reaction", id: userId, name: player ? player.name : "Player", emoji });
+      for (const sock of this.sockets) { try { sock.send(data); } catch {} }
     }
   }
 
@@ -182,7 +200,10 @@ export class GameRoom {
   async tick() {
     const gs = this.gs;
     if (!gs || gs.status !== "playing") return;
+    const holdBefore = JSON.stringify(gs.keyHold || {});
     let changed = income(gs, Date.now()) > 0;
+    // Push the moment a key-region hold starts/finishes so the countdown appears on time.
+    if (holdBefore !== JSON.stringify(gs.keyHold || {})) changed = true;
     this.tickN++;
     if (this.tickN % 3 === 0) {
       for (const p of gs.players) {
